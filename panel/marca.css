@@ -1,0 +1,6 @@
+/* Colores de la marca Atípico (los del logo). Pisan los del tema para reservas y panel. */
+html{
+--t-406c38:#2a1631!important;--t-2f5429:#1d0e22!important;--t-355c2e:#24122a!important;--t-356030:#3a1f42!important;--t-386230:#3d2146!important;--t-477a3d:#4d2a57!important;
+--t-305629-rgb:48,24,54!important;--t-2c5026-rgb:44,22,50!important;--t-1e3a19:#1a0c1f!important;--t-1e3a19-rgb:26,12,31!important;--t-0e200b-rgb:14,6,17!important;
+--t-b1c74d:#EE4854!important;--t-b1c74d-rgb:238,72,84!important;--t-8be3ae:#6cc3bf!important}
+:root{--brand-ink:#ffffff}
