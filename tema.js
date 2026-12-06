@@ -101,6 +101,7 @@ T.colorear=function(c,url){if(T.sinRecolor||!mapa||!c||!c.getHSL||/#logo[.]svg/.
 T.hexEscena=function(x){var h=limpio(x);if(!h||!mapa)return x;var o=toHsl(h),r=T.escHsl(o[0],o[1],o[2]);return r?'#'+toHex(r[0],r[1],r[2]):x};
 /* Atípico: el 3D se diseña a medida (colores y materiales elegidos uno por uno): la escena no se repinta con la paleta de la ficha. Las páginas (planes, reservar, panel) sí siguen la marca. */
 T.colorear=function(c){return c};T.hexEscena=function(x){return x};
+
 /* primera visita: la página ya armó sus constantes de color (menú, barra, cursor…) con el verde original antes de conocer la marca; acá se corrigen una sola vez */
 T.tarde=false;T.recolorear=function(l){if(!T.tarde||!mapa)return;T.tarde=false;l.forEach(function(p){if(p&&p[0]&&typeof p[0][p[1]]==='string')p[0][p[1]]=T.hex(p[0][p[1]])})};
 T.hex=function(x){var h=limpio(x);if(!h||!mapa)return x;var o=toHsl(h),r=T.mapHsl(o[0],o[1],o[2]);return r?'#'+toHex(r[0],r[1],r[2]):x};
@@ -146,6 +147,7 @@ T.aplicarDatos=function(P){var D=T.datosDemo();if(!D||!P)return;
   (P.sections||[]).forEach(function(s){if(s&&s.type==='footer'){
     if(T.sinRecolor){/* sitio propio del cliente: los datos de la ficha mandan, pero si faltan se conserva lo que ya tiene el sitio: nunca se pierde un dato básico */
       s.address=D.dir||s.address||'';s.phone=D.tel||s.phone||'';s.whatsapp=D.wa||s.whatsapp||'';return}
+    if(T.logo&&s.logo)s.logo=T.logo;/* el pie muestra siempre el logo actual de la ficha, nunca el que tenía la demo */
     s.address=D.dir||'Tu dirección, tu ciudad';s.phone=D.tel;s.whatsapp=D.wa;s.text='Salón de fiestas y eventos. ¡Tu fiesta, a tu manera!';
     s.col1Links=String(s.col1Links||'').split('\n').map(function(l){return /wa\.me/.test(l)?'Contacto | '+(wlink||'#sin-config-wa'):l}).filter(Boolean).join('\n')}});
   if(T.sinRecolor){if(P.fab){P.fab.phone=D.wa||P.fab.phone;P.fab.address=D.dir||P.fab.address;P.fab.mapUrl=D.maps||P.fab.mapUrl}return}
