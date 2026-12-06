@@ -1,5 +1,36 @@
 {
  "api": "https://script.google.com/macros/s/AKfycbyTcTreVN0lQHTxzxbIEGoyF7g7UCDmAZekwLk_10tdAQSR3SbHWt-_bg1wr3ueZ9VK/exec",
  "volver": "../",
- "cliente": "atipicoeventos"
+ "cliente": "atipicoeventos",
+ "tipos": [
+  {
+   "clave": "alquiler",
+   "patron": "alquiler",
+   "todos": true
+  },
+  {
+   "clave": "viernes",
+   "patron": "viernes",
+   "nombre": "Viernes: alquiler del salón",
+   "color": "#00b8e6"
+  },
+  {
+   "clave": "finde",
+   "patron": "finde|sábado|domingo",
+   "nombre": "Fin de semana: promos 9 a 14",
+   "color": "#7b2ff7"
+  },
+  {
+   "clave": "mediodia",
+   "patron": "mediodía|mediodia",
+   "nombre": "Lunes a jueves mediodía: promos 1 a 4",
+   "color": "#e6007e"
+  },
+  {
+   "clave": "tarde",
+   "patron": "tarde",
+   "nombre": "Lunes a jueves tarde: promos 5 a 8",
+   "color": "#f5a000"
+  }
+ ]
 }

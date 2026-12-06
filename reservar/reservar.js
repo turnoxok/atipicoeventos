@@ -81,7 +81,7 @@ function valePlan(p, turnoId) {
 /* Tipos de evento (config.json "tipos": [{clave, patron, nombre, color}]): cada horario y cada plan es de un tipo según su nombre (patron; el que no tiene patron es el tipo común).
    Un horario solo ofrece los planes de su tipo y se pinta con el color del tipo, con una referencia arriba. Sin "tipos" no cambia nada. */
 const tipoDe = txt => { const T = S.cfg.tipos || [], m = T.find(x => x.patron && new RegExp(x.patron, 'i').test(String(txt || ''))), d = T.find(x => !x.patron); return m ? m.clave : (d ? d.clave : ''); };
-const planesDeSlot = s => { const base = planesDe(s && s.salonId); return (S.cfg.tipos || []).length ? base.filter(p => tipoDe(p.nombre) === tipoDe(s && s.etiqueta)) : base; };
+const planesDeSlot = s => { const base = planesDe(s && s.salonId); return (S.cfg.tipos || []).length ? base.filter(p => { const t = tipoDe(p.nombre); return t === tipoDe(s && s.etiqueta) || !!((S.cfg.tipos || []).find(x => x.clave === t) || {}).todos; }) : base; };
 function colorearSlots(cont, sl) {
   const T = S.cfg.tipos || []; if (!T.length) return;
   const box = cont.querySelector('.slots'); if (!box) return;
