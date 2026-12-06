@@ -13,17 +13,11 @@
    "tabOrden": 4
   },
   {
-   "clave": "viernes",
-   "patron": "viernes",
-   "nombre": "Viernes: alquiler del salón",
-   "color": "#4A9996"
-  },
-  {
    "clave": "finde",
-   "patron": "finde|sábado|domingo",
-   "nombre": "Fin de semana: promos 9 a 14",
+   "patron": "finde|viernes|sábado|domingo",
+   "nombre": "Viernes a domingo: promos 9 a 14",
    "color": "#EE4854",
-   "tab": "Sábados, domingos y feriados",
+   "tab": "Viernes, sábados, domingos y feriados",
    "tabSub": "Promos 9 a 14 · con comida",
    "tabOrden": 3
   },
