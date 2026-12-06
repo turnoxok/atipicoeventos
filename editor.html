@@ -8188,7 +8188,7 @@ function App() {
 
 </textarea>
 
-<script src="./tema.js?v=55"></script>
+<script src="./tema.js?v=56"></script>
 <script type="importmap">
 {
   "imports": {
@@ -13922,7 +13922,8 @@ function App() {
     if (p.reflection) setReflection((prev) => ({ ...prev, ...p.reflection }));
     setDock(pickDock(p.dock));
     setSeo({ ...DEFAULT_SEO, ...(p.seo || {}) });
-    setLoader({ ...DEFAULT_LOADER, ...(p.loader || {}) });
+    setLoader({ ...DEFAULT_LOADER, ...(p.loader || {}) }); /* el dibujo de carga de la base es el de Planeta Niños: se cambia por la silueta del logo cargado en la ficha */
+    if (/11808 1538\.95/.test((p.loader && p.loader.svg) || "") && window.TEMA && TEMA.listo) TEMA.listo.then(() => { try { const r = TEMA.logo3dRaw; if (!r || !/^data:image\/svg/i.test(r)) return; const pr = r.split(","), x = pr.slice(1).join(","), t = /;base64/i.test(pr[0]) ? decodeURIComponent(escape(atob(x))) : decodeURIComponent(x); if (/<svg/i.test(t)) setLoader((l) => ({ ...l, svg: t.slice(t.indexOf("<svg")) })); } catch (e) {} });
     setCursor({ ...DEFAULT_CURSOR, ...(p.cursor || {}) });
     setProgressBar({ ...DEFAULT_PROGRESS_BAR, ...(p.progressBar || {}) });
     setBackTop({ ...DEFAULT_BACKTOP, ...(p.backTop || {}) });
