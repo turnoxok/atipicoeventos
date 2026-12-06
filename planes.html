@@ -43,6 +43,32 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   h1{font-family:'Baloo 2','Montserrat',system-ui,sans-serif;font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.02;letter-spacing:-.01em;font-weight:800;margin-bottom:12px}
   h1 em{font-style:normal;color:var(--cy)}
   .lead{max-width:38em;opacity:.88;line-height:1.6;margin-bottom:34px;font-size:clamp(.98rem,1.9vw,1.1rem)}
+  .quiz{margin-top:30px;padding:clamp(18px,3vw,30px);border-radius:24px;background:var(--bg2);border:1px solid rgba(255,255,255,.08)}
+  .quiz[hidden],.menus[hidden],.vertodos[hidden]{display:none}
+  .quiz>h2,.menus>h2{font-family:'Baloo 2','Montserrat',system-ui,sans-serif;font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.1;margin:0}
+  .quiz .qs{opacity:.8;margin:.3rem 0 1rem}
+  .qp{margin-top:18px}.qp h3{display:flex;align-items:center;gap:10px;font-size:1.05rem;margin:0 0 10px}
+  .qp h3 i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-size:.9rem;flex:none}
+  .qr{display:flex;flex-wrap:wrap;gap:8px}.qbr{flex-basis:100%;height:0}
+  .qc{font:inherit;cursor:pointer;padding:11px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:transparent;color:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+  .qc b{font-weight:700}.qc small{opacity:.75;font-size:.78rem}
+  .qc[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+  .qn{font-size:.8rem;opacity:.65;margin:.5rem 0 0}
+  .qx{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;border:2px solid rgba(255,255,255,.22)}
+  .qx span{font-weight:600;min-width:62px}.qx b{min-width:28px;text-align:center;font-size:1.15rem}
+  .qm{font-family:inherit;font-weight:700;font-size:1.2rem;line-height:1;width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:inherit}
+  .qout{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .qwait{opacity:.7;margin:0}
+  .qres{position:relative;padding:20px;border-radius:20px;border:2px solid rgba(255,255,255,.15);background:var(--bg)}
+  .qres.main{border-color:var(--ac);box-shadow:0 16px 40px -22px var(--ac)}
+  .qres h3{font-family:'Baloo 2','Montserrat',system-ui,sans-serif;font-size:1.45rem;margin:.4rem 0 .2rem;line-height:1.15}
+  .qtag{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--ac);color:#fff}.qtag.alt{background:rgba(255,255,255,.14)}
+  .qinv{font-weight:600;margin:0 0 .5rem;opacity:.9}.qreg{margin:.3rem 0;font-weight:700;color:var(--yl)}.qinc{font-size:.9rem;opacity:.8;margin:.3rem 0 .8rem}
+  .qpr{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:12px}.qpr s{opacity:.55}.qpr strong{font-size:1.8rem}.qpr em{font-style:normal;font-weight:700;color:var(--cy);font-size:.85rem}.qpr span{flex-basis:100%;font-size:.78rem;opacity:.7}
+  .qres .qgo{border-color:var(--ac)}.qres.main .qgo{background:var(--ac);color:#fff;border-color:var(--ac);width:100%;cursor:pointer}
+  .menus{margin-top:34px}.mn{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  .mi{padding:16px;border-radius:18px;background:var(--bg2);border-top:5px solid var(--mc)}.mi b{display:block;color:var(--mc);font-size:1.05rem}.mi span{display:block;font-weight:700;margin:.1rem 0 .4rem}.mi p{font-size:.85rem;opacity:.8;margin:0}
+  .vertodos{display:block;margin:30px auto 0;font:700 1rem 'Montserrat',system-ui,sans-serif;padding:14px 26px;border-radius:999px;border:2px solid rgba(255,255,255,.3);background:transparent;color:inherit;cursor:pointer}
   .tptabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:26px}
   .tptabs[hidden]{display:none}
   .tptabs button{font:inherit;cursor:pointer;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--tc);background:transparent;color:inherit;display:flex;flex-direction:column;gap:3px;transition:background .25s,transform .25s}
@@ -210,6 +236,9 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
     <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
   </div>
 
+  <div class="quiz" id="quiz" hidden></div>
+  <div class="menus" id="menus" hidden></div>
+  <button type="button" class="vertodos" id="verTodos" hidden>Ver todos los combos y precios</button>
   <div class="saltabs" id="salTabs" role="group" aria-label="Elegí el salón" hidden></div>
   <div class="salhd" id="salHd" hidden></div>
   <div class="plans" id="planes" style="margin-top:26px" aria-busy="true"><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div></div>
@@ -300,7 +329,55 @@ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matc
 var __io=null;function revelar(){if(!('IntersectionObserver' in window)||reduce)return;
   if(!__io)__io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');__io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.06});
   document.querySelectorAll('.blk:not(.rv),.extras:not(.rv),.cta:not(.rv),.note:not(.rv)').forEach(function(e){e.classList.add('rv');__io.observe(e)})}
-window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null}).catch(function(){window.__tipos=[]});
+/* "Armá tu fiesta en 3 preguntas" (reservar/config.json "tipos" con "tab"): el cliente dice día, horario, cuántos son y si quiere comida, y ve el combo que le conviene. "Reservar" lo lleva a reservas con ese combo ya elegido. */
+var Q={dias:'',turno:'',ninos:25,adultos:20,comida:''};
+function quizArmar(c){
+  var box=$('quiz'),TP=window.__tipos||[];if(!box)return;
+  if(!TP.some(function(t){return t.tab})||(c.salones||[]).length>1){box.hidden=true;return}
+  var tpDe=function(x){var m=TP.filter(function(t){return t.patron&&new RegExp(t.patron,'i').test(String(x||''))})[0];return m?m.clave:''};
+  var todos=function(k){return !!(TP.filter(function(t){return t.clave===k})[0]||{}).todos};
+  var vale=function(p,t){var k=tpDe(p.nombre);return k===tpDe(t.etiqueta)||todos(k)};
+  var pr=function(p,t){return p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):p.precio};
+  var T=(c.turnos||[]).slice().sort(function(a,b){return a.inicio<b.inicio?-1:1}),P=c.planes||[];
+  var gd=[];T.forEach(function(t){if(gd.indexOf(t.dias)<0)gd.push(t.dias)});
+  gd.sort(function(a,b){return ORD.indexOf(Number(String(a).split(',')[0]))-ORD.indexOf(Number(String(b).split(',')[0]))});
+  var cap=function(x){x=String(x||'');return x.charAt(0).toUpperCase()+x.slice(1)};
+  var nomT=function(t){return cap(String(t.etiqueta||'').replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s*/i,''))||(hh(t.inicio)+' hs')};
+  var chip=function(k,v,on,lbl,sub){return '<button type="button" class="qc" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'"><b>'+esc(lbl)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>'};
+  var tt=T.filter(function(t){return t.dias===Q.dias});if(Q.turno&&!tt.some(function(t){return t.id===Q.turno}))Q.turno='';
+  var paso=function(n,tit,html,nota){return '<div class="qp"><h3><i>'+n+'</i>'+esc(tit)+'</h3><div class="qr">'+html+'</div>'+(nota?'<p class="qn">'+esc(nota)+'</p>':'')+'</div>'};
+  var cnt=function(k,lbl){return '<div class="qx"><span>'+lbl+'</span><button type="button" class="qm" data-c="'+k+'" data-d="-5" aria-label="Menos '+lbl+'">−</button><b>'+Q[k]+'</b><button type="button" class="qm" data-c="'+k+'" data-d="5" aria-label="Más '+lbl+'">+</button></div>'};
+  var h='<h2>Armá tu fiesta en 3 preguntas</h2><p class="qs">Te mostramos el combo justo para vos.</p>';
+  h+=paso(1,'¿Qué día y a qué hora?',gd.map(function(d){return chip('dias',d,Q.dias===d,cap(dias(d)))}).join('')+(Q.dias?'<div class="qbr"></div>'+tt.map(function(t){return chip('turno',t.id,Q.turno===t.id,nomT(t),hh(t.inicio)+' a '+hh(t.fin)+' hs')}).join(''):''),'¿Es feriado? Elegí sábado.');
+  h+=paso(2,'¿Cuántos son?',cnt('ninos','Niños')+cnt('adultos','Adultos'));
+  h+=paso(3,'¿Con comida?',chip('comida','si',Q.comida==='si','Sí, comida y bebida libre')+chip('comida','no',Q.comida==='no','No, traigo la mía','Alquilás el salón'));
+  var t=T.filter(function(x){return x.id===Q.turno})[0],res='';
+  if(t&&Q.comida){
+    var cand=P.filter(function(p){return vale(p,t)&&(Q.comida==='no')===todos(tpDe(p.nombre))});
+    var fit=cand.filter(function(p){return !(p.ninos>0||p.adultos>0)||(p.ninos>=Q.ninos&&p.adultos>=Q.adultos)}).sort(function(a,b){return pr(a,t)-pr(b,t)});
+    var tel=String(c.whatsapp||'').replace(/\D/g,''),wsp=tel?'https://wa.me/'+tel+'?text='+encodeURIComponent('Hola! Quiero una fiesta el '+dias(t.dias).toLowerCase()+' '+nomT(t).toLowerCase()+', para '+Q.ninos+' niños y '+Q.adultos+' adultos'+(Q.comida==='si'?', con comida':', sin comida')+'. ¿Qué me recomiendan?'):'';
+    var nm=function(p){return String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i,'')};
+    var link=function(p){return './reservar/?plan='+encodeURIComponent(p.id)+'&turno='+encodeURIComponent(t.id)};
+    var card=function(p,main){var d=String(p.descripcion||''),reg=/¡Regalo:\s*([^!]+)!/.exec(d),nor=/Precio normal (\$[\d.]*\d): ahorrás (\$[\d.]*\d)/.exec(d),inc=d.split(' · ').slice(-1)[0].replace(/^3 h(oras|s) \+ 30 min para decorar\.\s*/,'').replace(/¡Regalo:[^!]+!\s*/,'').replace(/Precio normal.*$/,'').replace(/\s*El precio cambia según el día y el horario\.?/,'').trim();
+      return '<div class="qres'+(main?' main':'')+'">'+(main?'<span class="qtag">Para vos</span>':'<span class="qtag alt">Otra opción</span>')+'<h3>'+esc(nm(p))+'</h3><p class="qinv">'+(p.ninos>0?p.ninos+' niños + '+p.adultos+' adultos · ':'')+esc(cap(dias(t.dias)))+' '+esc(hh(t.inicio)+' a '+hh(t.fin))+' hs</p>'+(reg?'<p class="qreg">🎁 Regalo: '+esc(reg[1])+'</p>':'')+'<p class="qinc">'+esc(inc)+'</p><div class="qpr">'+(nor?'<s>'+esc(nor[1])+'</s>':'')+'<strong>'+money(pr(p,t))+'</strong>'+(nor?'<em>Ahorrás '+esc(nor[2])+'</em>':'')+'<span>'+(p.senaTipo==='pct'?'Seña del '+p.senaValor+'% y la fecha queda tuya':'')+'</span></div><a class="go qgo" href="'+link(p)+'">Reservar este combo</a></div>'};
+    if(fit.length)res=card(fit[0],1)+(fit[1]?card(fit[1],0):'');
+    else if(!cand.length)res='<div class="qres main"><h3>Ese horario no tiene combos con comida</h3><p class="qinc">Podés alquilar el salón y traer tu comida, o elegir otro día.</p><button type="button" class="go qgo" data-k="comida" data-v="no">Ver el alquiler del salón</button></div>';
+    else res='<div class="qres main"><h3>Para '+Q.ninos+' niños y '+Q.adultos+' adultos te armamos un presupuesto</h3><p class="qinc">'+(Q.comida==='si'?'Con menú por persona, desde $14.500 por adulto.':'Escribinos y te decimos cuánto sale con más invitados.')+'</p>'+(wsp?'<a class="go qgo" href="'+wsp+'" target="_blank" rel="noopener">Pedir presupuesto por WhatsApp</a>':'')+'</div>';
+  }else res='<p class="qwait">Respondé las 3 preguntas y te mostramos tu combo.</p>';
+  box.innerHTML=h+'<div class="qout" aria-live="polite">'+res+'</div>';box.hidden=false;
+  box.onclick=function(e){var b=e.target.closest('[data-k],[data-c]');if(!b)return;
+    if(b.dataset.c){Q[b.dataset.c]=Math.max(0,Math.min(200,Q[b.dataset.c]+Number(b.dataset.d)))}
+    else{Q[b.dataset.k]=b.dataset.v;if(b.dataset.k==='dias'){var u=T.filter(function(x){return x.dias===Q.dias});Q.turno=u.length===1?u[0].id:''}}
+    quizArmar(c);if(b.dataset.k==='comida'||(b.dataset.k==='turno'&&Q.comida)){var o=box.querySelector('.qout');if(o&&o.getBoundingClientRect().top>innerHeight*.6)o.scrollIntoView({behavior:'smooth',block:'center'})}};
+  /* la lista completa queda plegada */
+  var vt=$('verTodos'),show=!!window.__verTodos;
+  if(vt){vt.hidden=false;vt.textContent=show?'Ocultar la lista de combos':'Ver todos los combos y precios';vt.onclick=function(){window.__verTodos=!window.__verTodos;quizArmar(c);if(window.__verTodos&&$('tipoTabs'))$('tipoTabs').scrollIntoView({behavior:'smooth',block:'start'})}}
+  ['tipoTabs','planes'].forEach(function(id){var e=$(id);if(e)e.style.display=show?'':'none'});
+  /* los menús, una sola vez */
+  var mb=$('menus'),M=window.__menus||[];
+  if(mb){mb.hidden=!M.length;mb.innerHTML=M.length?'<h2>Qué se come en cada menú</h2><div class="mn">'+M.map(function(m){return '<div class="mi" style="--mc:'+esc(m.color||'#888')+'"><b>'+esc(m.nombre)+'</b><span>'+esc(m.titulo||'')+'</span><p>'+esc(m.detalle||'')+'</p></div>'}).join('')+'</div>':''}
+}
+window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null;window.__menus=j.menus||[]}).catch(function(){window.__tipos=[]});
 function armar(c){if(!window.__tipos){window.__tiposP.then(function(){armar(c)});return}try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
 function armar0(c){
   txt('pgEtiqueta',c.pgEtiqueta);txt('pgBajada',c.pgBajada);if(c.pgTitulo){$('pgTitulo').innerHTML=resaltar(c.pgTitulo);document.title=c.pgEtiqueta?c.pgEtiqueta+' — '+(c.nombre||''):document.title}
@@ -347,6 +424,7 @@ function armar0(c){
     if(!ts.todos)turnos=turnos.filter(function(t){return tpDe(t.etiqueta)===ts.clave});
     window.__salPal=[ts.color||'#888'];window.__tabSolo=1
   }else{if(tbx)tbx.hidden=true;window.__tabSolo=0}
+  quizArmar(c);
   if(!planes.length){$('planes').innerHTML='<p class="cargando">Los planes se publican muy pronto. <a href="./reservar/">Ver disponibilidad</a></p>';$('upgrade').innerHTML='';$('promoSec').hidden=true;return}
   var pr=function(p,t){return p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):p.precio};
   /* tipos (reservar/config.json): cada combo muestra solo los horarios de su tipo, igual que en reservar */
@@ -376,7 +454,7 @@ function armar0(c){
       var hrs=g.turnos.map(function(t){return hh(t.inicio)+' a '+hh(t.fin)}).join(' · ')+' hs';
       return '<div class="band">'+tag+'<h4>'+tit+'</h4><div class="hrs">'+esc(hrs)+'</div><div class="pr"><strong>'+money(v)+'</strong><em>transferencia o efectivo</em></div></div>'}).join('');
     var top=!!c.pgDestacado&&i===Math.floor(planes.length/2)&&planes.length>=3;
-    return '<article class="plan'+(top?' top':'')+'"'+pcStyle(i)+'>'+(window.TEMA&&TEMA.demo&&!TEMA.cliente?'<span class="ejemplo">Plan de ejemplo</span>':'')+(top&&c.pgDestacado?'<span class="badge">'+esc(c.pgDestacado)+'</span>':'')+'<h2>'+esc(window.__tabSolo?String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i,''):p.nombre)+'</h2>'+(chips?'<div class="meta">'+chips+'</div>':'')+(resto?'<p class="for">'+esc(resto)+'</p>':'')+'<div class="bands">'+bands+'</div><p class="sena">'+cuota(p)+'</p><a class="go" href="./reservar/">'+esc(c.pgBotonPlan||'Reservar este combo')+'</a></article>'}).join('');
+    return '<article class="plan'+(top?' top':'')+'"'+pcStyle(i)+'>'+(window.TEMA&&TEMA.demo&&!TEMA.cliente?'<span class="ejemplo">Plan de ejemplo</span>':'')+(top&&c.pgDestacado?'<span class="badge">'+esc(c.pgDestacado)+'</span>':'')+'<h2>'+esc(window.__tabSolo?String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i,''):p.nombre)+'</h2>'+(chips?'<div class="meta">'+chips+'</div>':'')+(resto?'<p class="for">'+esc(resto)+'</p>':'')+'<div class="bands">'+bands+'</div><p class="sena">'+cuota(p)+'</p><a class="go" href="./reservar/'+(TPa.length?'?plan='+encodeURIComponent(p.id)+(gp.length===1&&gp[0].turnos.length===1?'&turno='+encodeURIComponent(gp[0].turnos[0].id):''):'')+'">'+esc(c.pgBotonPlan||'Reservar este combo')+'</a></article>'}).join('');
   $('upgrade').innerHTML=planes.map(function(p,i){
     var inv=/hasta\s+(\d+)\s+invitados/i.exec(p.descripcion||''),dif=null;
     if(i>0){var q=planes[i-1];dif=Math.min.apply(null,turnos.map(function(t){return pr(p,t)-pr(q,t)}));if(!isFinite(dif))dif=p.precio-q.precio}

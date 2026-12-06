@@ -45,6 +45,7 @@ async function iniciar() {
   document.title = 'Reservar · ' + S.pub.nombre;
   const ref = refDe();
   if (ref) return estado(ref);
+  { const q = new URLSearchParams(location.search), pl = (S.pub.planes || []).find(p => p.id === q.get('plan')); if (pl) S.pre = { plan: pl, turno: q.get('turno') || '' }; }
   S.mes = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1); calendario();
 }
 
@@ -55,16 +56,16 @@ async function calendario() {
   const [y, m] = S.mes.split('-').map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const ini = d.hoy.slice(0, 7), fin = d.hasta.slice(0, 7), cel = [...['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(x => h('div', { class: 'dow' }, x)), ...Array(off).fill(0).map(() => h('div', { class: 'off' }))];
   for (let i = 1; i <= n; i++) {
-    const f = `${S.mes}-${pad(i)}`, sl = d.dias[f] || [], libres = sl.filter(s => s.estado === 'libre').length, mostrable = sl.some(s => s.estado === 'libre' || s.estado === 'ocupado');
+    const f = `${S.mes}-${pad(i)}`, sl = (d.dias[f] || []).filter(slotVale), libres = sl.filter(s => s.estado === 'libre').length, mostrable = sl.some(s => s.estado === 'libre' || s.estado === 'ocupado');
     cel.push(h('button', { class: (libres ? 'libre' : sl.some(s => s.estado === 'ocupado') ? 'lleno' : '') + (f === S.fecha ? ' sel' : ''), disabled: !mostrable, 'aria-label': flarga(f) + (libres ? ' disponible' : ' no disponible'), onclick: () => { S.fecha = f; calendario2(); } }, i));
   }
-  const cont = h('div', { id: 'horarios' }), hayLugar = Object.keys(d.dias).some(k => k.startsWith(S.mes) && d.dias[k].some(x => x.estado === 'libre')), wsp = wa(`Hola! Quiero consultar fechas para una fiesta en ${S.pub.nombre}.`);
-  pagina(S.fecha && mesDe(S.fecha) === S.mes ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), h('div', { class: 'nav' }, S.mes > ini ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, -1)), onclick: () => { S.mes = sumMes(S.mes, -1); S.fecha = ''; calendario(); } }, h('span', { class: 'ar' }, '‹'), h('span', null, mesCorto(sumMes(S.mes, -1)))) : h('span'), h('h3', null, nomMes(S.mes)), S.mes < fin ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, 1)), onclick: () => { S.mes = sumMes(S.mes, 1); S.fecha = ''; calendario(); } }, h('span', null, mesCorto(sumMes(S.mes, 1))), h('span', { class: 'ar' }, '›')) : h('span')),
+  const cont = h('div', { id: 'horarios' }), hayLugar = Object.keys(d.dias).some(k => k.startsWith(S.mes) && d.dias[k].some(x => x.estado === 'libre' && slotVale(x))), wsp = wa(`Hola! Quiero consultar fechas para una fiesta en ${S.pub.nombre}.`);
+  pagina(S.fecha && mesDe(S.fecha) === S.mes ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), avisoPre(), h('div', { class: 'nav' }, S.mes > ini ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, -1)), onclick: () => { S.mes = sumMes(S.mes, -1); S.fecha = ''; calendario(); } }, h('span', { class: 'ar' }, '‹'), h('span', null, mesCorto(sumMes(S.mes, -1)))) : h('span'), h('h3', null, nomMes(S.mes)), S.mes < fin ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, 1)), onclick: () => { S.mes = sumMes(S.mes, 1); S.fecha = ''; calendario(); } }, h('span', null, mesCorto(sumMes(S.mes, 1))), h('span', { class: 'ar' }, '›')) : h('span')),
     h('div', { class: 'cal' }, cel), hayLugar ? h('p', { class: 'muted small', style: 'margin:.6rem 0' }, 'Los días con borde de color tienen lugar. Podés reservar hasta ' + nomMes(fin) + '.') : h('div', { class: 'card', style: 'margin:.8rem 0' }, h('b', null, 'Todavía no hay horarios disponibles en ' + nomMes(S.mes) + '.'), h('p', { class: 'muted small', style: 'margin:.3rem 0 .7rem' }, S.mes < fin ? 'Probá con el mes siguiente' + (wsp ? ' o escribinos y te ayudamos a encontrar fecha.' : '.') : 'Escribinos y te ayudamos a encontrar fecha.'), wsp ? h('a', { class: 'btn soft sm', href: wsp, target: '_blank', rel: 'noopener' }, 'Escribinos por WhatsApp') : ''), cont);
   if (S.mes < fin) dispMes(sumMes(S.mes, 1)).catch(() => {}); if (S.mes > ini) dispMes(sumMes(S.mes, -1)).catch(() => {});
   if (S.fecha && mesDe(S.fecha) === S.mes) horarios();
 }
-function calendario2() { setPaso(2); document.querySelectorAll('.cal button').forEach(b => b.classList.remove('sel')); document.querySelectorAll('.cal button').forEach(b => { if (b.getAttribute('aria-label') && b.getAttribute('aria-label').startsWith(flarga(S.fecha) + ' ')) b.classList.add('sel'); }); horarios(); }
+function calendario2() { if (S.pre) { const v = ((S.disp.dias[S.fecha]) || []).filter(x => x.estado === 'libre' && slotVale(x)); if (v.length === 1) { S.slot = v[0]; S.plan = null; return formulario(); } } setPaso(2); document.querySelectorAll('.cal button').forEach(b => b.classList.remove('sel')); document.querySelectorAll('.cal button').forEach(b => { if (b.getAttribute('aria-label') && b.getAttribute('aria-label').startsWith(flarga(S.fecha) + ' ')) b.classList.add('sel'); }); horarios(); }
 /** Precio y seña de un plan en el horario elegido (si el plan tiene precio puntual para ese horario, vale ese). */
 /** Planes que ofrece cada salón: los suyos y los que valen para todos. */
 const colorDe = id => (S.cfg.colores || {})[id] || '';
@@ -82,6 +83,14 @@ function valePlan(p, turnoId) {
    Un horario solo ofrece los planes de su tipo y se pinta con el color del tipo, con una referencia arriba. Sin "tipos" no cambia nada. */
 const tipoDe = txt => { const T = S.cfg.tipos || [], m = T.find(x => x.patron && new RegExp(x.patron, 'i').test(String(txt || ''))), d = T.find(x => !x.patron); return m ? m.clave : (d ? d.clave : ''); };
 const planesDeSlot = s => { const base = planesDe(s && s.salonId); return (S.cfg.tipos || []).length ? base.filter(p => { const t = tipoDe(p.nombre); return t === tipoDe(s && s.etiqueta) || !!((S.cfg.tipos || []).find(x => x.clave === t) || {}).todos; }) : base; };
+/* Combo elegido en la página de planes (?plan=…&turno=…): el calendario marca solo los días y horarios de ese combo y el combo ya viene elegido. */
+const slotVale = s => !S.pre || ((!S.pre.turno || s.turnoId === S.pre.turno) && planesDeSlot(s).some(p => p.id === S.pre.plan.id));
+const soltarPre = () => { S.pre = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} };
+function avisoPre() {
+  if (!S.pre) return '';
+  const p = S.pre.plan, t = (S.pub.turnos || []).find(x => x.id === S.pre.turno);
+  return h('div', { class: 'precombo' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Tu combo'), h('b', null, p.nombre.replace(/\s·\s(Mediodía|Tarde|Finde)\b/i, '') + (t ? ' · ' + money(valePlan(p, t.id).precio) : '')), t ? h('span', { class: 'muted small' }, `${t.inicio} a ${t.fin} hs · Te marcamos solo los días que se puede`) : '', h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); calendario(); } }, 'Ver otros combos'));
+}
 function colorearSlots(cont, sl) {
   const T = S.cfg.tipos || []; if (!T.length) return;
   const box = cont.querySelector('.slots'); if (!box) return;
@@ -89,7 +98,7 @@ function colorearSlots(cont, sl) {
   [...box.children].forEach((el, i) => { const t = T.find(x => x.clave === tipoDe(sl[i] && sl[i].etiqueta)); if (t && t.color) { el.classList.add('sc'); el.style.setProperty('--sc', t.color); } });
 }
 function horarios() {
-  const sl = (S.disp.dias[S.fecha]) || [], multi = (S.pub.salones || []).length > 1, nom = id => ((S.pub.salones || []).find(s => s.id === id) || {}).nombre;
+  const sl = ((S.disp.dias[S.fecha]) || []).filter(slotVale), multi = (S.pub.salones || []).length > 1, nom = id => ((S.pub.salones || []).find(s => s.id === id) || {}).nombre;
   const cont = $('#horarios'); cont.replaceChildren(h('h2', { class: 't' }, 'Horarios del ' + flarga(S.fecha)), leyenda(), h('div', { class: 'slots' }, sl.map(s => s.estado !== 'libre' ? h('div', { class: 'slot off' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, 'aria-disabled': 'true' }, h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), h('div', { class: 'p muted' }, 'No disponible')) : h('button', { class: 'slot' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, onclick: () => { S.slot = s; S.plan = null; formulario(); } }, h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), planesDeSlot(s).length ? h('div', { class: 'p small' }, 'Desde ' + money(Math.min(...planesDeSlot(s).map(p => valePlan(p, s.turnoId).precio)))) : h('div', { class: 'p' }, money(s.precio), h('div', { class: 'muted small', style: 'font-weight:600' }, s.sena > 0 ? 'Seña ' + money(s.sena) : 'Sin seña'))))));
   colorearSlots(cont, sl);
   cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -101,7 +110,8 @@ const extrasMonto = () => { const q = n => Math.max(0, Math.min(200, Math.round(
 function formulario(error) {
   const s = S.slot, metodos = [S.pub.pagoTransferencia && ['transferencia', 'Transferencia bancaria', 'Te pasamos los datos y la reserva queda guardada para vos.'], S.pub.pagoMercadoPago && ['mercadopago', 'Mercado Pago', 'Pagás online con tarjeta o saldo.']].filter(Boolean);
   const tp = (S.cfg.tipos || []).find(x => x.clave === tipoDe(s && s.etiqueta)) || {};   // tipo de evento del horario (ej. noche: sin datos del cumpleañero ni invitados extra)
-  const planes = planesDeSlot(s).map(p => valePlan(p, s.turnoId)), tieneP = planes.length > 0, fijo = planes.some(p => p.ninos > 0 || p.adultos > 0), cur = () => tieneP ? (S.plan || null) : s;
+  const pre = S.pre && planesDeSlot(s).find(p => p.id === S.pre.plan.id), planes = planesDeSlot(s).filter(p => !pre || p.id === pre.id).map(p => valePlan(p, s.turnoId)), tieneP = planes.length > 0, fijo = planes.some(p => p.ninos > 0 || p.adultos > 0), cur = () => tieneP ? (S.plan || null) : s;
+  if (pre) S.plan = planes[0];
   const incluyeEl = h('div', { class: 'incluye', hidden: true }), totEl = h('div', null), payBox = h('div', { class: 'pay' }), goBtn = h('button', { class: 'btn block', id: 'go' }, 'Confirmar reserva');
   const modoBox = h('div', { class: 'pay', hidden: true }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Cómo querés reservar'),
     h('label', null, h('input', { type: 'radio', name: 'modo', value: 'sena', checked: !S.pagoTotal, onchange: () => { S.pagoTotal = false; act(); } }), h('div', null, h('b', { class: 'm-sena' }))),
@@ -116,7 +126,7 @@ function formulario(error) {
     goBtn.textContent = !c ? 'Elegí un plan' : sn > 0 ? (tot != null ? 'Reservar y pagar todo' : 'Reservar y pagar la seña') : 'Confirmar reserva';
   };
   payBox.append(h('span', { class: 'muted small lbl', style: 'font-weight:600' }), ...metodos.map(([v, t, d], i) => h('label', null, h('input', { type: 'radio', name: 'metodo', value: v, checked: i === 0 }), h('div', null, h('b', null, t), h('div', { class: 'muted small' }, d)))));
-  const planBox = tieneP ? h('div', { class: 'pay', id: 'planes' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Elegí tu plan'), planes.map(p => h('label', null, h('input', { type: 'radio', name: 'plan', value: p.id, checked: S.plan && S.plan.id === p.id, onchange: () => { S.plan = p; act(); } }), h('div', null, h('b', null, p.nombre + ' · ' + money(p.precio)), p.descripcion ? h('div', { class: 'muted small' }, p.descripcion) : '')))) : '';
+  const planBox = tieneP ? h('div', { class: 'pay', id: 'planes' }, h('span', { class: 'muted small', style: 'font-weight:600' }, pre ? 'Tu combo' : 'Elegí tu plan'), planes.map(p => h('label', null, h('input', { type: 'radio', name: 'plan', value: p.id, checked: S.plan && S.plan.id === p.id, onchange: () => { S.plan = p; act(); } }), h('div', null, h('b', null, p.nombre + ' · ' + money(p.precio)), p.descripcion ? h('div', { class: 'muted small' }, p.descripcion) : ''))), pre ? h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); S.plan = null; formulario(); } }, 'Ver otros combos de este horario') : '') : '';
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (tieneP && !S.plan) { const pb = $('#planes'); pb.classList.add('shake'); pb.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } enviar(f); } },
     planBox, modoBox,
     h('label', { class: 'field' }, h('span', null, 'Tu nombre'), h('input', { name: 'nombre', required: true, autocomplete: 'name', maxlength: '80' })),

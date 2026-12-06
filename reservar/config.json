@@ -53,5 +53,31 @@
   "--cy": "#4A9996",
   "--yl": "#F37E21",
   "--li": "#F6AFA9"
- }
+ },
+ "menus": [
+  {
+   "nombre": "Menú 1",
+   "titulo": "Pizza y milanesas",
+   "detalle": "Mayonesa y tostadas, pizza libre, mini milanesas y bebida libre (gaseosa, jugo y agua).",
+   "color": "#F37E21"
+  },
+  {
+   "nombre": "Menú 2",
+   "titulo": "Pizza, milanesas y empanadas",
+   "detalle": "Mayonesa y tostadas, pizza libre, empanadas variadas, mini milanesas y bebida libre (gaseosa, jugo y agua).",
+   "color": "#EE4854"
+  },
+  {
+   "nombre": "Menú 3",
+   "titulo": "Lunch completo",
+   "detalle": "Mayonesa y tostadas, sándwiches de miga y especiales, mini hamburguesas y mini milanesas, pizza y empanadas variadas, raviolón a la crema de quesos y bebida libre (gaseosa, jugo y agua).",
+   "color": "#E9088C"
+  },
+  {
+   "nombre": "Menú 4",
+   "titulo": "Lunch premium",
+   "detalle": "Todo lo del Menú 3, más pernil de cerdo y cazuela a elección (pollo al curry, cerdo a la portuguesa o lenteja española), y bebida libre (gaseosa, jugo y agua).",
+   "color": "#F6AFA9"
+  }
+ ]
 }

@@ -64,3 +64,8 @@ button,.cal button{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .nav .mes:active,.atras:active{transform:scale(.96)}
 .nav .ar,.atras .ar{font-size:1.5rem;line-height:1;margin-top:-2px}
 .atras{margin:.2rem 0 .9rem}
+
+/* combo elegido desde la página de planes */
+.precombo{display:flex;flex-direction:column;gap:2px;padding:14px 16px;margin:.4rem 0 1rem;border-radius:14px;border:2px solid var(--ac,currentColor);background:rgba(255,255,255,.04)}
+.precombo b{font-size:1.05rem}
+.precombo .link{text-align:left;margin-top:6px;padding:0}
