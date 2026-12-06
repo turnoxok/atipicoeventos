@@ -46,7 +46,9 @@ async function iniciar() {
   const ref = refDe();
   if (ref) return estado(ref);
   { const q = new URLSearchParams(location.search), pl = (S.pub.planes || []).find(p => p.id === q.get('plan')); if (pl) S.pre = { plan: pl, turno: q.get('turno') || '' }; }
-  S.mes = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1); calendario();
+  S.mes = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1);
+  if (S.cfg.asistente && !S.pre) { S.asis = true; const q = new URLSearchParams(location.search); if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('cumple') || '')) { A.cumple = q.get('cumple'); A.nino = (q.get('nino') || '').slice(0, 60); A.edad = (q.get('edad') || '').replace(/\D/g, '').slice(0, 2); if (A.nino && A.edad) return asisInvitados(); } return asisInicio(); }
+  calendario();
 }
 
 /* ───── 1. calendario y horarios ───── */
@@ -104,6 +106,106 @@ function horarios() {
   cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/* ───── Asistente (config.json "asistente": true): cumple → invitados → 7 días con precios → horario → combo y adicionales → resumen.
+   Reserva con el mismo sistema de siempre (panel, caja, avisos). Los adicionales quedan anotados en la reserva. ───── */
+const A = { cumple: '', nino: '', edad: '', ninos: 25, adultos: 20, ini: '', slot: null, fecha: '', plan: null, adic: [] };
+const isoDe = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const masDias = (f, n) => { const d = parse(f); d.setDate(d.getDate() + n); return isoDe(d); };
+const corto = f => { const d = parse(f); return { dia: DSEM[d.getDay()], num: d.getDate(), mes: MESES[d.getMonth()] }; };
+const nomPlan = p => String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i, '');
+const entra = p => !(p.ninos > 0 || p.adultos > 0) || (p.ninos >= A.ninos && p.adultos >= A.adultos);
+const opciones = s => planesDeSlot(s).map(p => valePlan(p, s.turnoId));
+const desde = s => { const o = opciones(s), f = o.filter(entra); if (!o.length) return Number(s.precio) || 0; return Math.min(...(f.length ? f : o).map(p => p.precio)); };
+const adicionales = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales').map(c => { const m = /^(.*?)\s*[·:-]\s*\$\s?([\d.]+)\s*$/.exec(c.titulo || ''); return m ? { nombre: m[1].trim(), precio: Number(m[2].replace(/\./g, '')) } : null; }).filter(Boolean);
+const regaloDe = p => { const m = /¡Regalo:\s*([^!]+)!/.exec(p.descripcion || ''); return m ? m[1].trim() : ''; };
+const totalAdic = () => A.adic.reduce((t, a) => t + a.precio, 0);
+const barra = n => h('div', { class: 'asteps', 'aria-hidden': 'true' }, ['Tu fiesta', 'Invitados', 'Día', 'Horario', 'Combo', 'Resumen'].map((t, i) => h('span', { class: i < n ? 'on' : '' }, t)));
+const asPagina = (n, ...c) => $('#app').replaceChildren(h('div', { class: 'page asis' }, cabecera(), barra(n), ...c, firma()));
+const atrasBtn = (txt, fn) => h('button', { type: 'button', class: 'atras', onclick: fn }, h('span', { class: 'ar' }, '‹'), txt);
+
+function asisInicio() {
+  const hoy = isoDe(new Date());
+  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = Object.fromEntries(new FormData(f)); A.cumple = x.cumple; A.nino = String(x.nino || '').trim(); A.edad = x.edad; A.ini = ''; asisInvitados(); } },
+    h('label', { class: 'field' }, h('span', null, '¿Cuándo es el cumple?'), h('input', { name: 'cumple', type: 'date', required: true, min: hoy, value: A.cumple || '' })),
+    h('div', { class: 'grid2' },
+      h('label', { class: 'field' }, h('span', null, 'Nombre del cumpleañero/a'), h('input', { name: 'nino', required: true, maxlength: '60', autocomplete: 'off', value: A.nino })),
+      h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
+    h('button', { class: 'btn block' }, 'Seguir'));
+  asPagina(1, h('h2', { class: 'asT' }, '¡Armemos la fiesta!'), h('p', { class: 'muted' }, 'Contanos del cumple y te mostramos los días, horarios y combos que te convienen.'), f);
+}
+
+function asisInvitados() {
+  const num = k => h('div', { class: 'cnt' }, h('span', null, k === 'ninos' ? 'Niños' : 'Adultos'),
+    h('button', { type: 'button', 'aria-label': 'Menos', onclick: () => { A[k] = Math.max(0, A[k] - 5); asisInvitados(); } }, '−'), h('b', null, A[k]),
+    h('button', { type: 'button', 'aria-label': 'Más', onclick: () => { A[k] = Math.min(200, A[k] + 5); asisInvitados(); } }, '+'));
+  asPagina(2, atrasBtn('Volver', asisInicio), h('h2', { class: 'asT' }, `¿Cuántos van a festejar con ${A.nino || 'el cumpleañero'}?`), h('p', { class: 'muted' }, 'Más o menos, después lo podés ajustar.'),
+    h('div', { class: 'cnts' }, num('ninos'), num('adultos')), h('button', { class: 'btn block', onclick: () => asisDias() }, 'Ver días y precios'));
+}
+
+async function asisDias() {
+  asPagina(3, h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: '' })));
+  const hoy = isoDe(new Date());
+  if (!A.ini) A.ini = A.cumple && A.cumple > hoy ? A.cumple : hoy;
+  const dias = [0, 1, 2, 3, 4, 5, 6].map(i => masDias(A.ini, i)), meses = [...new Set(dias.map(mesDe))];
+  let D = {}, lim = '', primero = '';
+  try { const r = await Promise.all(meses.map(m => dispMes(m))); r.forEach(x => { Object.assign(D, x.dias); lim = x.hasta; primero = x.hoy; }); } catch (e) { return asPagina(3, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => asisDias() }, 'Reintentar')); }
+  S.disp = { dias: D };
+  const info = dias.map(f => { const sl = D[f] || [], lib = sl.filter(s => s.estado === 'libre'); return { f, sl, lib, p: lib.length ? Math.min(...lib.map(desde)) : null }; });
+  const ps = info.filter(x => x.p != null).map(x => x.p), min = ps.length ? Math.min(...ps) : null;
+  const card = x => { const c = corto(x.f), barato = x.p != null && x.p === min && ps.some(v => v > min);
+    return h('button', { type: 'button', class: 'dia' + (x.lib.length ? '' : ' no') + (barato ? ' barato' : ''), disabled: !x.lib.length, onclick: () => { A.fecha = x.f; asisHorarios(); } },
+      h('div', { class: 'dd' }, h('small', null, c.dia), h('b', null, c.num), h('small', null, c.mes)),
+      h('div', { class: 'di' }, x.f === A.cumple ? h('span', { class: 'cum' }, '🎂 Día del cumple') : '', barato ? h('span', { class: 'tg' }, 'Más económico') : '',
+        h('div', { class: 'tur' }, x.sl.length ? x.sl.map(s => h('i', { class: s.estado === 'libre' ? 'ok' : 'x' }, (t => t.charAt(0).toUpperCase() + t.slice(1))((s.etiqueta || '').replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s*/i, '') || s.inicio))) : h('i', { class: 'x' }, 'Cerrado'))),
+      h('div', { class: 'dp' }, x.p != null ? [h('small', null, 'desde'), h('b', null, money(x.p))] : h('small', null, 'Sin lugar')));
+  };
+  const prev = A.ini > hoy, next = !lim || masDias(A.ini, 7) <= lim;
+  asPagina(3, atrasBtn('Cambiar invitados', asisInvitados), h('h2', { class: 'asT' }, 'Elegí el día'),
+    h('p', { class: 'muted small' }, `${A.ninos} niños y ${A.adultos} adultos · En verde agua, los días más económicos`),
+    h('div', { class: 'dias' }, info.map(card)),
+    h('div', { class: 'semnav' }, prev ? h('button', { type: 'button', class: 'btn line', onclick: () => { const p = masDias(A.ini, -7); A.ini = p < hoy ? hoy : p; asisDias(); } }, '‹ 7 días antes') : h('span'), next ? h('button', { type: 'button', class: 'btn line', onclick: () => { A.ini = masDias(A.ini, 7); asisDias(); } }, '7 días después ›') : ''));
+  if (next) masDias(A.ini, 7) && dispMes(mesDe(masDias(A.ini, 13))).catch(() => {});
+}
+
+function asisHorarios() {
+  const sl = (S.disp.dias[A.fecha]) || [], lib = sl.filter(s => s.estado === 'libre'), ps = lib.map(desde), min = ps.length ? Math.min(...ps) : null;
+  asPagina(4, atrasBtn('Cambiar el día', asisDias), h('h2', { class: 'asT' }, 'Elegí el horario'), h('p', { class: 'muted small' }, flarga(A.fecha)),
+    h('div', { class: 'slots' }, sl.map(s => { const libre = s.estado === 'libre', p = libre ? desde(s) : null, barato = p != null && p === min && ps.some(v => v > min);
+      return h('button', { type: 'button', class: 'slot' + (barato ? ' barato' : '') + (libre ? '' : ' off'), disabled: !libre, onclick: () => { A.slot = s; A.plan = null; asisCombo(); } },
+        h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, s.etiqueta || ''), barato ? h('span', { class: 'tg' }, 'Más económico') : ''),
+        h('div', { class: 'p' }, libre ? [h('small', null, 'desde '), money(p)] : h('span', { class: 'muted small' }, 'Ocupado')));
+    })));
+}
+
+function asisCombo() {
+  const s = A.slot, o = opciones(s).sort((a, b) => (entra(b) - entra(a)) || a.precio - b.precio), ad = adicionales();
+  const fit = o.filter(entra), min = fit.length ? fit[0].precio : null;
+  if (A.plan && !o.some(p => p.id === A.plan.id)) A.plan = null;
+  const totEl = h('div', { class: 'astot' }), go = h('button', { class: 'btn block' }, 'Ver resumen');
+  const act = () => { const pl = A.plan ? o.find(p => p.id === A.plan.id) : null; go.disabled = !pl; totEl.replaceChildren(pl ? h('div', null, h('span', null, 'Combo'), h('b', null, money(pl.precio))) : h('div', null, h('span', { class: 'muted' }, 'Elegí un combo')), A.adic.length ? h('div', null, h('span', null, 'Adicionales'), h('b', null, '+ ' + money(totalAdic()))) : '', pl ? h('div', { class: 'tt' }, h('span', null, 'Total'), h('b', null, money(pl.precio + totalAdic()))) : ''); };
+  const plan = p => { const r = regaloDe(p), ok = entra(p), nor = /Precio normal (\$[\d.]*\d)/.exec(p.descripcion || '');
+    const menu = (/(Menú \d \([^)]*\))/.exec(p.descripcion || '') || [])[1] || (/^Sin comida/i.test(p.descripcion || '') ? 'Sin comida: la traés vos' : '');
+    return h('label', { class: 'cmb' + (ok ? '' : ' chico') + (ok && p.precio === min ? ' barato' : '') },
+      h('input', { type: 'radio', name: 'combo', value: p.id, checked: A.plan && A.plan.id === p.id, onchange: () => { A.plan = p; A.adic = A.adic.filter(a => !regaloTiene(p, a)); asisCombo(); } }),
+      h('div', null, h('b', null, nomPlan(p)), menu ? h('span', { class: 'mn' }, menu) : '', h('span', { class: 'muted small' }, p.ninos > 0 ? `${p.ninos} niños + ${p.adultos} adultos` : ''),
+        r ? h('span', { class: 'rg' }, '🎁 Regalo: ' + r) : '', ok ? '' : h('span', { class: 'muted small' }, 'No alcanza para tus invitados'), ok && p.precio === min && fit.length > 1 ? h('span', { class: 'tg' }, 'Más económico') : ''),
+      h('div', { class: 'p' }, nor ? h('s', null, nor[1]) : '', money(p.precio)));
+  };
+  const regaloTiene = (p, a) => { const r = regaloDe(p).toLowerCase(); return !!r && r.includes(a.nombre.toLowerCase()); };
+  const chip = a => { const reg = A.plan && regaloTiene(A.plan, a), on = A.adic.some(x => x.nombre === a.nombre);
+    return h('button', { type: 'button', class: 'adc', 'aria-pressed': on ? 'true' : 'false', disabled: reg, onclick: () => { A.adic = on ? A.adic.filter(x => x.nombre !== a.nombre) : [...A.adic, a]; asisCombo(); } },
+      h('b', null, a.nombre), h('small', null, reg ? '🎁 De regalo' : (on ? '✓ ' : '+ ') + money(a.precio))); };
+  go.onclick = () => { if (!A.plan) return; S.slot = A.slot; S.fecha = A.fecha; S.pre = { plan: A.plan, turno: A.slot.turnoId }; S.plan = null; formulario(); };
+  const conC = o.filter(p => /Menú/.test(p.descripcion || '')), sinC = o.filter(p => !/Menú/.test(p.descripcion || ''));
+  asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Elegí tu combo'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${s.inicio} a ${s.fin} hs · ${A.ninos} niños y ${A.adultos} adultos`),
+    conC.length ? [h('h3', { class: 'sub' }, 'Con comida y bebida libre'), h('div', { class: 'cmbs' }, conC.map(plan))] : '',
+    sinC.length ? [h('h3', { class: 'sub' }, conC.length ? 'Solo alquiler del salón' : 'Combos'), h('div', { class: 'cmbs' }, sinC.map(plan))] : '',
+    !fit.length ? h('p', { class: 'muted small' }, 'Para esa cantidad de invitados no hay un combo armado: elegí el que más se acerque y contanos en los comentarios, o escribinos por WhatsApp.') : '',
+    ad.length ? [h('h3', { class: 'sub' }, 'Sumá experiencias'), h('div', { class: 'adcs' }, ad.map(chip))] : '',
+    totEl, go);
+  act();
+}
+
 /* ───── 2. datos y confirmación ───── */
 const senaDe = (p, pr) => p.senaTipo === 'pct' ? Math.round(pr * Math.min(100, Math.max(0, p.senaValor)) / 100) : p.senaTipo === 'monto' ? Math.min(pr, p.senaValor) : 0;
 const extrasMonto = () => { const q = n => Math.max(0, Math.min(200, Math.round(Number((document.querySelector('[name=' + n + ']') || {}).value) || 0))); return (q('ninosExtra') + q('adultosExtra')) * (Number(S.pub.extraPrecio) || 0); };
@@ -126,13 +228,13 @@ function formulario(error) {
     goBtn.textContent = !c ? 'Elegí un plan' : sn > 0 ? (tot != null ? 'Reservar y pagar todo' : 'Reservar y pagar la seña') : 'Confirmar reserva';
   };
   payBox.append(h('span', { class: 'muted small lbl', style: 'font-weight:600' }), ...metodos.map(([v, t, d], i) => h('label', null, h('input', { type: 'radio', name: 'metodo', value: v, checked: i === 0 }), h('div', null, h('b', null, t), h('div', { class: 'muted small' }, d)))));
-  const planBox = tieneP ? h('div', { class: 'pay', id: 'planes' }, h('span', { class: 'muted small', style: 'font-weight:600' }, pre ? 'Tu combo' : 'Elegí tu plan'), planes.map(p => h('label', null, h('input', { type: 'radio', name: 'plan', value: p.id, checked: S.plan && S.plan.id === p.id, onchange: () => { S.plan = p; act(); } }), h('div', null, h('b', null, p.nombre + ' · ' + money(p.precio)), p.descripcion ? h('div', { class: 'muted small' }, p.descripcion) : ''))), pre ? h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); S.plan = null; formulario(); } }, 'Ver otros combos de este horario') : '') : '';
+  const planBox = tieneP ? h('div', { class: 'pay', id: 'planes' }, h('span', { class: 'muted small', style: 'font-weight:600' }, pre ? 'Tu combo' : 'Elegí tu plan'), planes.map(p => h('label', null, h('input', { type: 'radio', name: 'plan', value: p.id, checked: S.plan && S.plan.id === p.id, onchange: () => { S.plan = p; act(); } }), h('div', null, h('b', null, p.nombre + ' · ' + money(p.precio)), p.descripcion ? h('div', { class: 'muted small' }, p.descripcion) : ''))), pre ? h('button', { type: 'button', class: 'link', onclick: () => { if (S.asis) return asisCombo(); soltarPre(); S.plan = null; formulario(); } }, S.asis ? 'Cambiar combo' : 'Ver otros combos de este horario') : '') : '';
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (tieneP && !S.plan) { const pb = $('#planes'); pb.classList.add('shake'); pb.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } enviar(f); } },
     planBox, modoBox,
     h('label', { class: 'field' }, h('span', null, 'Tu nombre'), h('input', { name: 'nombre', required: true, autocomplete: 'name', maxlength: '80' })),
     h('label', { class: 'field' }, h('span', null, 'Teléfono / WhatsApp'), h('input', { name: 'telefono', type: 'tel', required: true, autocomplete: 'tel', maxlength: '30' })),
     h('label', { class: 'field' }, h('span', null, 'Mail (para mandarte la confirmación)'), h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: '120' })),
-    S.pub.pedirNino && !tp.sinNino ? h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, 'Nombre del niño/a'), h('input', { name: 'ninoNombre', required: true, maxlength: '60', autocomplete: 'off' })), h('label', { class: 'field' }, h('span', null, 'Edad que cumple'), h('input', { name: 'ninoEdad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric' }))) : '',
+    S.pub.pedirNino && !tp.sinNino ? h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, 'Nombre del niño/a'), h('input', { name: 'ninoNombre', required: true, maxlength: '60', autocomplete: 'off', value: S.asis ? A.nino : undefined })), h('label', { class: 'field' }, h('span', null, 'Edad que cumple'), h('input', { name: 'ninoEdad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: S.asis ? A.edad : undefined }))) : '',
     fijo ? incluyeEl : h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, 'Cantidad de invitados'), h('input', { name: 'personas', type: 'number', min: '1', max: '500', inputmode: 'numeric' })), ''),
     fijo ? '' : incluyeEl,
     Number(S.pub.extraPrecio) > 0 && !tp.sinExtras ? h('div', { class: 'extras' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Invitados extra (opcional) · ' + money(S.pub.extraPrecio) + ' cada uno'), h('div', { class: 'grid2' },
@@ -142,19 +244,22 @@ function formulario(error) {
     payBox,
     h('div', { class: 'hp', 'aria-hidden': 'true' }, h('input', { name: 'xr_cmp', type: 'text', tabindex: '-1', autocomplete: 'off', readonly: 'readonly', 'data-lpignore': 'true', 'data-1p-ignore': 'true' })),
     error ? h('div', { class: 'err' }, error) : '', goBtn,
-    h('button', { type: 'button', class: 'btn line block', style: 'margin-top:.6rem', onclick: () => calendario() }, 'Volver'));
-  pagina(3, h('button', { type: 'button', class: 'atras', onclick: () => calendario() }, h('span', { class: 'ar' }, '‹'), 'Cambiar día u horario'), h('h2', { class: 't' }, 'Tus datos'), h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), `${s.inicio} a ${s.fin} hs` + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl), f);
+    h('button', { type: 'button', class: 'btn line block', style: 'margin-top:.6rem', onclick: () => S.asis ? asisCombo() : calendario() }, 'Volver'));
+  const resumen = h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), `${s.inicio} a ${s.fin} hs` + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl);
+  const adRes = S.asis && A.adic.length ? h('div', { class: 'resumen adres' }, h('b', null, 'Adicionales'), A.adic.map(a => h('div', null, a.nombre + ' · ' + money(a.precio))), h('div', { class: 'muted small' }, 'Total con adicionales ' + money((S.plan ? S.plan.precio : 0) + totalAdic()) + '. Quedan anotados en tu reserva.')) : '';
+  if (S.asis) asPagina(6, atrasBtn('Cambiar combo o adicionales', asisCombo), h('h2', { class: 'asT' }, 'Resumen de tu reserva'), A.nino ? h('p', { class: 'muted' }, `Cumple de ${A.nino}${A.edad ? ' · ' + A.edad + ' años' : ''} · ${A.ninos} niños y ${A.adultos} adultos`) : '', resumen, adRes, f);
+  else pagina(3, h('button', { type: 'button', class: 'atras', onclick: () => calendario() }, h('span', { class: 'ar' }, '‹'), 'Cambiar día u horario'), h('h2', { class: 't' }, 'Tus datos'), resumen, f);
   act();
   window.scrollTo(0, 0);
 }
 async function enviar(f) {
   const b = $('#go'), x = Object.fromEntries(new FormData(f)); { const hp = String(x.xr_cmp || '').trim().toLowerCase(); if (hp && Object.keys(x).some((k) => k !== 'xr_cmp' && String(x[k] || '').trim().toLowerCase() === hp)) x.xr_cmp = ''; } b.disabled = true; b.textContent = 'Reservando…';
   try {
-    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota, ninoNombre: x.ninoNombre, ninoEdad: x.ninoEdad, sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
+    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: S.asis ? [A.adic.length ? 'Adicionales: ' + A.adic.map(a => a.nombre + ' (' + money(a.precio) + ')').join(', ') + '.' : '', `Invitados aprox.: ${A.ninos} niños y ${A.adultos} adultos.`, x.nota || ''].filter(Boolean).join(' ').slice(0, 400) : x.nota, ninoNombre: x.ninoNombre || (S.asis ? A.nino : undefined), ninoEdad: x.ninoEdad || (S.asis ? A.edad : undefined), sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
     history.replaceState(null, '', '?reserva=' + r.id); resultado(r, true);
   } catch (e) {
     if (e.codigo === 'PLAN_INVALIDO') { S.plan = null; S.pub = await llamar('config').catch(() => S.pub); return formulario(e.message); }
-    if (e.codigo === 'OCUPADO') { S.cache = {}; S.fecha = ''; await calendario(); const c = $('#horarios'); if (c) c.before(h('div', { class: 'err' }, 'Ese horario se acaba de ocupar. Elegí otro, por favor.')); return; }
+    if (e.codigo === 'OCUPADO') { S.cache = {}; S.fecha = ''; if (S.asis) { await asisDias(); const c = $('.dias'); if (c) c.before(h('div', { class: 'err' }, 'Ese horario se acaba de ocupar. Elegí otro, por favor.')); return; } await calendario(); const c = $('#horarios'); if (c) c.before(h('div', { class: 'err' }, 'Ese horario se acaba de ocupar. Elegí otro, por favor.')); return; }
     const v = $('form'); if (v) { b.disabled = false; b.textContent = 'Reservar'; const old = $('.err', v); if (old) old.remove(); b.before(h('div', { class: 'err' }, e.message)); }
   }
 }

@@ -43,6 +43,11 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   h1{font-family:'Baloo 2','Montserrat',system-ui,sans-serif;font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.02;letter-spacing:-.01em;font-weight:800;margin-bottom:12px}
   h1 em{font-style:normal;color:var(--cy)}
   .lead{max-width:38em;opacity:.88;line-height:1.6;margin-bottom:34px;font-size:clamp(.98rem,1.9vw,1.1rem)}
+  .qf{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-top:8px}
+  .qf label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
+  .qf input{font:inherit;font-size:1rem;padding:12px 14px;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:var(--bg);color:inherit;color-scheme:dark}
+  .qf input:focus{outline:none;border-color:var(--ac)}
+  .qf .qgo{background:var(--ac);border-color:var(--ac);color:#fff;cursor:pointer;margin:0}
   .quiz{margin-top:30px;padding:clamp(18px,3vw,30px);border-radius:24px;background:var(--bg2);border:1px solid rgba(255,255,255,.08)}
   .quiz[hidden],.menus[hidden],.vertodos[hidden]{display:none}
   .quiz>h2,.menus>h2{font-family:'Baloo 2','Montserrat',system-ui,sans-serif;font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.1;margin:0}
@@ -329,46 +334,16 @@ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matc
 var __io=null;function revelar(){if(!('IntersectionObserver' in window)||reduce)return;
   if(!__io)__io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');__io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.06});
   document.querySelectorAll('.blk:not(.rv),.extras:not(.rv),.cta:not(.rv),.note:not(.rv)').forEach(function(e){e.classList.add('rv');__io.observe(e)})}
-/* "Armá tu fiesta en 3 preguntas" (reservar/config.json "tipos" con "tab"): el cliente dice día, horario, cuántos son y si quiere comida, y ve el combo que le conviene. "Reservar" lo lleva a reservas con ese combo ya elegido. */
-var Q={dias:'',turno:'',ninos:25,adultos:20,comida:''};
+/* "Armá la fiesta" (reservar/config.json "asistente": true): cumple, nombre y edad, y sigue en reservas con días, horarios, combos y adicionales. */
 function quizArmar(c){
-  var box=$('quiz'),TP=window.__tipos||[];if(!box)return;
-  if(!TP.some(function(t){return t.tab})||(c.salones||[]).length>1){box.hidden=true;return}
-  var tpDe=function(x){var m=TP.filter(function(t){return t.patron&&new RegExp(t.patron,'i').test(String(x||''))})[0];return m?m.clave:''};
-  var todos=function(k){return !!(TP.filter(function(t){return t.clave===k})[0]||{}).todos};
-  var vale=function(p,t){var k=tpDe(p.nombre);return k===tpDe(t.etiqueta)||todos(k)};
-  var pr=function(p,t){return p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):p.precio};
-  var T=(c.turnos||[]).slice().sort(function(a,b){return a.inicio<b.inicio?-1:1}),P=c.planes||[];
-  var gd=[];T.forEach(function(t){if(gd.indexOf(t.dias)<0)gd.push(t.dias)});
-  gd.sort(function(a,b){return ORD.indexOf(Number(String(a).split(',')[0]))-ORD.indexOf(Number(String(b).split(',')[0]))});
-  var cap=function(x){x=String(x||'');return x.charAt(0).toUpperCase()+x.slice(1)};
-  var nomT=function(t){return cap(String(t.etiqueta||'').replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s*/i,''))||(hh(t.inicio)+' hs')};
-  var chip=function(k,v,on,lbl,sub){return '<button type="button" class="qc" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'"><b>'+esc(lbl)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>'};
-  var tt=T.filter(function(t){return t.dias===Q.dias});if(Q.turno&&!tt.some(function(t){return t.id===Q.turno}))Q.turno='';
-  var paso=function(n,tit,html,nota){return '<div class="qp"><h3><i>'+n+'</i>'+esc(tit)+'</h3><div class="qr">'+html+'</div>'+(nota?'<p class="qn">'+esc(nota)+'</p>':'')+'</div>'};
-  var cnt=function(k,lbl){return '<div class="qx"><span>'+lbl+'</span><button type="button" class="qm" data-c="'+k+'" data-d="-5" aria-label="Menos '+lbl+'">−</button><b>'+Q[k]+'</b><button type="button" class="qm" data-c="'+k+'" data-d="5" aria-label="Más '+lbl+'">+</button></div>'};
-  var h='<h2>Armá tu fiesta en 3 preguntas</h2><p class="qs">Te mostramos el combo justo para vos.</p>';
-  h+=paso(1,'¿Qué día y a qué hora?',gd.map(function(d){return chip('dias',d,Q.dias===d,cap(dias(d)))}).join('')+(Q.dias?'<div class="qbr"></div>'+tt.map(function(t){return chip('turno',t.id,Q.turno===t.id,nomT(t),hh(t.inicio)+' a '+hh(t.fin)+' hs')}).join(''):''),'¿Es feriado? Elegí sábado.');
-  h+=paso(2,'¿Cuántos son?',cnt('ninos','Niños')+cnt('adultos','Adultos'));
-  h+=paso(3,'¿Con comida?',chip('comida','si',Q.comida==='si','Sí, comida y bebida libre')+chip('comida','no',Q.comida==='no','No, traigo la mía','Alquilás el salón'));
-  var t=T.filter(function(x){return x.id===Q.turno})[0],res='';
-  if(t&&Q.comida){
-    var cand=P.filter(function(p){return vale(p,t)&&(Q.comida==='no')===todos(tpDe(p.nombre))});
-    var fit=cand.filter(function(p){return !(p.ninos>0||p.adultos>0)||(p.ninos>=Q.ninos&&p.adultos>=Q.adultos)}).sort(function(a,b){return pr(a,t)-pr(b,t)});
-    var tel=String(c.whatsapp||'').replace(/\D/g,''),wsp=tel?'https://wa.me/'+tel+'?text='+encodeURIComponent('Hola! Quiero una fiesta el '+dias(t.dias).toLowerCase()+' '+nomT(t).toLowerCase()+', para '+Q.ninos+' niños y '+Q.adultos+' adultos'+(Q.comida==='si'?', con comida':', sin comida')+'. ¿Qué me recomiendan?'):'';
-    var nm=function(p){return String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i,'')};
-    var link=function(p){return './reservar/?plan='+encodeURIComponent(p.id)+'&turno='+encodeURIComponent(t.id)};
-    var card=function(p,main){var d=String(p.descripcion||''),reg=/¡Regalo:\s*([^!]+)!/.exec(d),nor=/Precio normal (\$[\d.]*\d): ahorrás (\$[\d.]*\d)/.exec(d),inc=d.split(' · ').slice(-1)[0].replace(/^3 h(oras|s) \+ 30 min para decorar\.\s*/,'').replace(/¡Regalo:[^!]+!\s*/,'').replace(/Precio normal.*$/,'').replace(/\s*El precio cambia según el día y el horario\.?/,'').trim();
-      return '<div class="qres'+(main?' main':'')+'">'+(main?'<span class="qtag">Para vos</span>':'<span class="qtag alt">Otra opción</span>')+'<h3>'+esc(nm(p))+'</h3><p class="qinv">'+(p.ninos>0?p.ninos+' niños + '+p.adultos+' adultos · ':'')+esc(cap(dias(t.dias)))+' '+esc(hh(t.inicio)+' a '+hh(t.fin))+' hs</p>'+(reg?'<p class="qreg">🎁 Regalo: '+esc(reg[1])+'</p>':'')+'<p class="qinc">'+esc(inc)+'</p><div class="qpr">'+(nor?'<s>'+esc(nor[1])+'</s>':'')+'<strong>'+money(pr(p,t))+'</strong>'+(nor?'<em>Ahorrás '+esc(nor[2])+'</em>':'')+'<span>'+(p.senaTipo==='pct'?'Seña del '+p.senaValor+'% y la fecha queda tuya':'')+'</span></div><a class="go qgo" href="'+link(p)+'">Reservar este combo</a></div>'};
-    if(fit.length)res=card(fit[0],1)+(fit[1]?card(fit[1],0):'');
-    else if(!cand.length)res='<div class="qres main"><h3>Ese horario no tiene combos con comida</h3><p class="qinc">Podés alquilar el salón y traer tu comida, o elegir otro día.</p><button type="button" class="go qgo" data-k="comida" data-v="no">Ver el alquiler del salón</button></div>';
-    else res='<div class="qres main"><h3>Para '+Q.ninos+' niños y '+Q.adultos+' adultos te armamos un presupuesto</h3><p class="qinc">'+(Q.comida==='si'?'Con menú por persona, desde $14.500 por adulto.':'Escribinos y te decimos cuánto sale con más invitados.')+'</p>'+(wsp?'<a class="go qgo" href="'+wsp+'" target="_blank" rel="noopener">Pedir presupuesto por WhatsApp</a>':'')+'</div>';
-  }else res='<p class="qwait">Respondé las 3 preguntas y te mostramos tu combo.</p>';
-  box.innerHTML=h+'<div class="qout" aria-live="polite">'+res+'</div>';box.hidden=false;
-  box.onclick=function(e){var b=e.target.closest('[data-k],[data-c]');if(!b)return;
-    if(b.dataset.c){Q[b.dataset.c]=Math.max(0,Math.min(200,Q[b.dataset.c]+Number(b.dataset.d)))}
-    else{Q[b.dataset.k]=b.dataset.v;if(b.dataset.k==='dias'){var u=T.filter(function(x){return x.dias===Q.dias});Q.turno=u.length===1?u[0].id:''}}
-    quizArmar(c);if(b.dataset.k==='comida'||(b.dataset.k==='turno'&&Q.comida)){var o=box.querySelector('.qout');if(o&&o.getBoundingClientRect().top>innerHeight*.6)o.scrollIntoView({behavior:'smooth',block:'center'})}};
+  var box=$('quiz');if(!box)return;
+  if(!(window.__asistente)||(c.salones||[]).length>1){box.hidden=true;return}
+  if(!box.__ok){var d=new Date(),hoy=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    box.innerHTML='<h2>Armá la fiesta en un minuto</h2><p class="qs">Contanos del cumple y te mostramos los días más económicos, los horarios libres y los combos que te convienen.</p>'+
+      '<form class="qf"><label><span>¿Cuándo es el cumple?</span><input name="cumple" type="date" required min="'+hoy+'"></label><label><span>Nombre del cumpleañero/a</span><input name="nino" required maxlength="60" autocomplete="off"></label><label><span>¿Cuántos años cumple?</span><input name="edad" type="number" min="1" max="18" inputmode="numeric" required></label><button class="go qgo">Ver días y precios</button></form>';
+    box.querySelector('form').onsubmit=function(e){e.preventDefault();var f=new FormData(e.target);location.href='./reservar/?'+new URLSearchParams({cumple:f.get('cumple'),nino:String(f.get('nino')||'').trim(),edad:f.get('edad')}).toString()};
+    box.__ok=1}
+  box.hidden=false;
   /* la lista completa queda plegada */
   var vt=$('verTodos'),show=!!window.__verTodos;
   if(vt){vt.hidden=false;vt.textContent=show?'Ocultar la lista de combos':'Ver todos los combos y precios';vt.onclick=function(){window.__verTodos=!window.__verTodos;quizArmar(c);if(window.__verTodos&&$('tipoTabs'))$('tipoTabs').scrollIntoView({behavior:'smooth',block:'start'})}}
@@ -377,7 +352,7 @@ function quizArmar(c){
   var mb=$('menus'),M=window.__menus||[];
   if(mb){mb.hidden=!M.length;mb.innerHTML=M.length?'<h2>Qué se come en cada menú</h2><div class="mn">'+M.map(function(m){return '<div class="mi" style="--mc:'+esc(m.color||'#888')+'"><b>'+esc(m.nombre)+'</b><span>'+esc(m.titulo||'')+'</span><p>'+esc(m.detalle||'')+'</p></div>'}).join('')+'</div>':''}
 }
-window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null;window.__menus=j.menus||[]}).catch(function(){window.__tipos=[]});
+window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null;window.__menus=j.menus||[];window.__asistente=!!j.asistente}).catch(function(){window.__tipos=[]});
 function armar(c){if(!window.__tipos){window.__tiposP.then(function(){armar(c)});return}try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
 function armar0(c){
   txt('pgEtiqueta',c.pgEtiqueta);txt('pgBajada',c.pgBajada);if(c.pgTitulo){$('pgTitulo').innerHTML=resaltar(c.pgTitulo);document.title=c.pgEtiqueta?c.pgEtiqueta+' — '+(c.nombre||''):document.title}
