@@ -110,6 +110,8 @@ T.hex=function(x){var h=limpio(x);if(!h||!mapa)return x;var o=toHsl(h),r=T.mapHs
 function svg3d(u){if(!/^data:image\/svg\+xml/i.test(u||''))return null;try{var p=u.split(','),x=p.slice(1).join(','),t=/;base64/i.test(p[0])?atob(x):decodeURIComponent(x),vb=/viewBox\s*=\s*["']([^"']+)["']/.exec(t),w,h;if(vb){var n=vb[1].trim().split(/[\s,]+/).map(Number);w=n[2];h=n[3]}else{w=parseFloat((/\swidth\s*=\s*["']?([\d.]+)/.exec(t)||[])[1]);h=parseFloat((/\sheight\s*=\s*["']?([\d.]+)/.exec(t)||[])[1])}return w>0&&h>0?{url:u+'#logo.svg',aspect:w/h}:null}catch(e){return null}}
 /* El visor 3D llama a esto con su lista de objetos cuando la marca ya está lista: cambia el logo y lo encaja en el lugar del original */
 T.aplicarLoader=function(L){if(!L)return;
+  /* web del cliente con su propia pantalla de carga (no es el dibujo de Planeta Niños): se respeta tal cual la armó en el editor (svg, fondo, color de línea y de números) */
+  if(T.cliente&&String(L.svg||'').indexOf('0 0 11808 1538.95')<0)return;
   try{
     if(T.plano){
       /* logo plano sobre su silueta, igual que en el 3D: el contorno se dibuja y después aparece el logo */
