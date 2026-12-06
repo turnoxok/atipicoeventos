@@ -300,7 +300,7 @@ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matc
 var __io=null;function revelar(){if(!('IntersectionObserver' in window)||reduce)return;
   if(!__io)__io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');__io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.06});
   document.querySelectorAll('.blk:not(.rv),.extras:not(.rv),.cta:not(.rv),.note:not(.rv)').forEach(function(e){e.classList.add('rv');__io.observe(e)})}
-window.__tiposP=fetch('./reservar/config.json').then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null}).catch(function(){window.__tipos=[]});
+window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null}).catch(function(){window.__tipos=[]});
 function armar(c){if(!window.__tipos){window.__tiposP.then(function(){armar(c)});return}try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
 function armar0(c){
   txt('pgEtiqueta',c.pgEtiqueta);txt('pgBajada',c.pgBajada);if(c.pgTitulo){$('pgTitulo').innerHTML=resaltar(c.pgTitulo);document.title=c.pgEtiqueta?c.pgEtiqueta+' — '+(c.nombre||''):document.title}
