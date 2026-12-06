@@ -293,7 +293,8 @@ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matc
 var __io=null;function revelar(){if(!('IntersectionObserver' in window)||reduce)return;
   if(!__io)__io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');__io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.06});
   document.querySelectorAll('.blk:not(.rv),.extras:not(.rv),.cta:not(.rv),.note:not(.rv)').forEach(function(e){e.classList.add('rv');__io.observe(e)})}
-function armar(c){try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
+window.__tiposP=fetch('./reservar/config.json').then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[]}).catch(function(){window.__tipos=[]});
+function armar(c){if(!window.__tipos){window.__tiposP.then(function(){armar(c)});return}try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
 function armar0(c){
   txt('pgEtiqueta',c.pgEtiqueta);txt('pgBajada',c.pgBajada);if(c.pgTitulo){$('pgTitulo').innerHTML=resaltar(c.pgTitulo);document.title=c.pgEtiqueta?c.pgEtiqueta+' — '+(c.nombre||''):document.title}
   ['pgCanjeTitulo','pgCanjeTexto','pgIncluyeTitulo','pgIncluyeSub','pgAdicionalesTitulo','pgPasosTitulo','pgPasosSub','pgFaqTitulo','pgCtaTexto','pgCtaBoton'].forEach(function(k){txt(k,c[k])});
@@ -328,6 +329,9 @@ function armar0(c){
     tabs.hidden=false}else{tabs.hidden=true;tabs.innerHTML='';aplicarTema(null);if($('salHd'))$('salHd').hidden=true}
   if(!planes.length){$('planes').innerHTML='<p class="cargando">Los planes se publican muy pronto. <a href="./reservar/">Ver disponibilidad</a></p>';$('upgrade').innerHTML='';$('promoSec').hidden=true;return}
   var pr=function(p,t){return p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):p.precio};
+  /* tipos (reservar/config.json): cada combo muestra solo los horarios de su tipo, igual que en reservar */
+  var TP=window.__tipos||[],tipoDe=function(x){var m=TP.filter(function(t){return t.patron&&new RegExp(t.patron,'i').test(String(x||''))})[0],d=TP.filter(function(t){return !t.patron})[0];return m?m.clave:(d?d.clave:'')};
+  var valeT=function(p,t){if(!TP.length)return true;var k=tipoDe(p.nombre);return k===tipoDe(t.etiqueta)||!!(TP.filter(function(x){return x.clave===k})[0]||{}).todos};
   var promo=function(t){return /promo/i.test(t.etiqueta||'')};
   var grupos=[],idx={};
   turnos.forEach(function(t){var k=t.dias+'|'+promo(t)+'|'+planes.map(function(p){return pr(p,t)}).join(',');
@@ -342,9 +346,10 @@ function armar0(c){
     var d=String(p.descripcion||''),mm=/\.\s+(?=[A-ZÁÉÍÓÚÑ])/.exec(d),m=mm?mm.index:-1,prim=m>0?d.slice(0,m):'',resto=m>0?d.slice(m+mm[0].length):d;
     var chips=prim&&prim.indexOf(' · ')>0?prim.split(' · ').map(function(x){return '<b>'+esc(x)+'</b>'}).join(''):'';
     if(!chips){resto=d}
-    var minP=Math.min.apply(null,grupos.map(function(g){return pr(p,g.ref)}));
-    var bands=grupos.map(function(g){var v=pr(p,g.ref);
-      var tag=multi&&v===minP?'<span class="tag">⭐ Mejor precio</span>':'';
+    var gp=grupos.filter(function(g){return valeT(p,g.ref)});if(!gp.length)gp=grupos;var multiP=gp.length>1;
+    var minP=Math.min.apply(null,gp.map(function(g){return pr(p,g.ref)}));
+    var bands=gp.map(function(g){var v=pr(p,g.ref);
+      var tag=multiP&&v===minP?'<span class="tag">⭐ Mejor precio</span>':'';
       if(g.unif){var pd={},ord=[];g.turnos.forEach(function(t){if(!pd[t.dias]){pd[t.dias]=[];ord.push(t.dias)}pd[t.dias].push(hh(t.inicio)+' a '+hh(t.fin))});
         return '<div class="band"><h4>Todos los horarios</h4><div class="hrs">'+ord.map(function(k){return '<b>'+esc(dias(k))+':</b> '+esc(pd[k].join(' · '))+' hs'}).join('<br>')+'</div><div class="pr"><strong>'+money(v)+'</strong><em>transferencia o efectivo</em></div></div>'}
       var tit=(g.promo?esc((g.et||'Promo')+' · ')+dias(g.dias).toLowerCase():esc(dias(g.dias)));
