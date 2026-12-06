@@ -80,5 +80,10 @@
    "color": "#F6AFA9"
   }
  ],
- "asistente": true
+ "asistente": true,
+ "horaInicio": {
+  "duracion": 180,
+  "decorar": 30,
+  "paso": 30
+ }
 }

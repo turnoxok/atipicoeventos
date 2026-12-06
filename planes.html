@@ -352,7 +352,11 @@ function quizArmar(c){
   var mb=$('menus'),M=window.__menus||[];
   if(mb){mb.hidden=!M.length;mb.innerHTML=M.length?'<h2>Qué se come en cada menú</h2><div class="mn">'+M.map(function(m){return '<div class="mi" style="--mc:'+esc(m.color||'#888')+'"><b>'+esc(m.nombre)+'</b><span>'+esc(m.titulo||'')+'</span><p>'+esc(m.detalle||'')+'</p></div>'}).join('')+'</div>':''}
 }
-window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null;window.__menus=j.menus||[];window.__asistente=!!j.asistente}).catch(function(){window.__tipos=[]});
+window.__tiposP=fetch('./reservar/config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){window.__tipos=j.tipos||[];window.__marca=j.marca||null;window.__menus=j.menus||[];window.__asistente=!!j.asistente;window.__horaIni=j.horaInicio||null}).catch(function(){window.__tipos=[]});
+/* hora de inicio a elección (reservar/config.json "horaInicio"): la franja se muestra como "inicio entre … y …" */
+function frP(t){var c=window.__horaIni,m=function(x){var p=String(x).split(':');return (+p[0])*60+(+p[1]||0)},f2=function(v){return ('0'+Math.floor(v/60)%24).slice(-2)+':'+('0'+v%60).slice(-2)};
+  if(c){var a=m(t.inicio),f=m(t.fin);if(f<=a)f+=1440;var u=f-c.duracion;if(u>a)return 'inicio entre '+hh(f2(a))+' y '+hh(f2(u))}
+  return hh(t.inicio)+' a '+hh(t.fin)}
 function armar(c){if(!window.__tipos){window.__tiposP.then(function(){armar(c)});return}try{armar0(c)}finally{var pl=$('planes');pl.classList.remove('nuevo');void pl.offsetWidth;pl.classList.add('nuevo');if(window.__cambio){window.__cambio=0}revelar()}}
 function armar0(c){
   txt('pgEtiqueta',c.pgEtiqueta);txt('pgBajada',c.pgBajada);if(c.pgTitulo){$('pgTitulo').innerHTML=resaltar(c.pgTitulo);document.title=c.pgEtiqueta?c.pgEtiqueta+' — '+(c.nombre||''):document.title}
@@ -423,10 +427,10 @@ function armar0(c){
     var minP=Math.min.apply(null,gp.map(function(g){return pr(p,g.ref)}));
     var bands=gp.map(function(g){var v=pr(p,g.ref);
       var tag=multiP&&v===minP?'<span class="tag">⭐ Mejor precio</span>':'';
-      if(g.unif){var pd={},ord=[];g.turnos.forEach(function(t){if(!pd[t.dias]){pd[t.dias]=[];ord.push(t.dias)}pd[t.dias].push(hh(t.inicio)+' a '+hh(t.fin))});
+      if(g.unif){var pd={},ord=[];g.turnos.forEach(function(t){if(!pd[t.dias]){pd[t.dias]=[];ord.push(t.dias)}pd[t.dias].push(frP(t))});
         return '<div class="band"><h4>Todos los horarios</h4><div class="hrs">'+ord.map(function(k){return '<b>'+esc(dias(k))+':</b> '+esc(pd[k].join(' · '))+' hs'}).join('<br>')+'</div><div class="pr"><strong>'+money(v)+'</strong><em>transferencia o efectivo</em></div></div>'}
       var tit=(g.promo?esc((g.et||'Promo')+' · ')+dias(g.dias).toLowerCase():esc(dias(g.dias)));
-      var hrs=g.turnos.map(function(t){return hh(t.inicio)+' a '+hh(t.fin)}).join(' · ')+' hs';
+      var hrs=g.turnos.map(function(t){return frP(t)}).join(' · ')+' hs';
       return '<div class="band">'+tag+'<h4>'+tit+'</h4><div class="hrs">'+esc(hrs)+'</div><div class="pr"><strong>'+money(v)+'</strong><em>transferencia o efectivo</em></div></div>'}).join('');
     var top=!!c.pgDestacado&&i===Math.floor(planes.length/2)&&planes.length>=3;
     return '<article class="plan'+(top?' top':'')+'"'+pcStyle(i)+'>'+(window.TEMA&&TEMA.demo&&!TEMA.cliente?'<span class="ejemplo">Plan de ejemplo</span>':'')+(top&&c.pgDestacado?'<span class="badge">'+esc(c.pgDestacado)+'</span>':'')+'<h2>'+esc(window.__tabSolo?String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i,''):p.nombre)+'</h2>'+(chips?'<div class="meta">'+chips+'</div>':'')+(resto?'<p class="for">'+esc(resto)+'</p>':'')+'<div class="bands">'+bands+'</div><p class="sena">'+cuota(p)+'</p><a class="go" href="./reservar/'+(TPa.length?'?plan='+encodeURIComponent(p.id)+(gp.length===1&&gp[0].turnos.length===1?'&turno='+encodeURIComponent(gp[0].turnos[0].id):''):'')+'">'+esc(c.pgBotonPlan||'Reservar este combo')+'</a></article>'}).join('');
@@ -439,7 +443,7 @@ function armar0(c){
     var cel=planes.map(function(p){var v=pr(p,gp.ref),mx=Math.max.apply(null,turnos.map(function(t){return pr(p,t)})),ah=mx-v;
       return '<div class="pcell"><h4>'+esc(p.nombre)+'</h4><div class="v">'+money(v)+(ah>0?'<s>'+money(mx)+'</s>':'')+'</div><div class="l">'+esc((gp.et||'promo').toLowerCase())+' · transferencia o efectivo</div>'+(ah>0?'<span class="sv">Ahorrás '+money(ah)+'</span>':'')+'</div>'}).join('');
     var p2=planes[Math.min(1,planes.length-1)],v2=pr(p2,gp.ref),m2=Math.max.apply(null,turnos.map(function(t){return pr(p2,t)}));
-    var cuando=esc(dias(gp.dias).toLowerCase())+', '+esc(gp.turnos.map(function(t){return hh(t.inicio)+' a '+hh(t.fin)}).join(' · '))+' hs';
+    var cuando=esc(dias(gp.dias).toLowerCase())+', '+esc(gp.turnos.map(function(t){return frP(t)}).join(' · '))+' hs';
     sec.innerHTML='<div class="promo" aria-labelledby="pro"'+pcStyle(3)+'><span class="pill">'+esc(c.pgPromoPill||'Promo')+'</span><h2 id="pro">'+esc(c.pgPromoTitulo||'')+'</h2><p class="t">'+esc(c.pgPromoTexto||'')+' <b>Válida '+cuando+(hastaMes(gp.ref)?', '+hastaMes(gp.ref):'')+'.</b></p><div class="pgrid">'+cel+'</div>'+(m2>v2?'<p class="calc">¿Cómo se calcula el ahorro? Es el precio más alto del combo (tachado) menos el precio de la promo. Por ejemplo, '+esc(p2.nombre)+': '+money(m2)+' − '+money(v2)+' = '+money(m2-v2)+'.</p>':'')+'<a class="btn" href="./reservar/">❄️ '+esc(c.pgPromoBoton||'Reservar')+'</a><small>Con la seña te queda la fecha y el precio congelados.</small></div>';
     sec.hidden=false}else sec.hidden=true;
   /* opiniones de Google Maps: solo si el salón las prendió en el panel y cargó puntuación y cantidad */

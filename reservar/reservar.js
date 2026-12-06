@@ -91,7 +91,7 @@ const soltarPre = () => { S.pre = null; try { history.replaceState(null, '', loc
 function avisoPre() {
   if (!S.pre) return '';
   const p = S.pre.plan, t = (S.pub.turnos || []).find(x => x.id === S.pre.turno);
-  return h('div', { class: 'precombo' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Tu combo'), h('b', null, p.nombre.replace(/\s·\s(Mediodía|Tarde|Finde)\b/i, '') + (t ? ' · ' + money(valePlan(p, t.id).precio) : '')), t ? h('span', { class: 'muted small' }, `${t.inicio} a ${t.fin} hs · Te marcamos solo los días que se puede`) : '', h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); calendario(); } }, 'Ver otros combos'));
+  return h('div', { class: 'precombo' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Tu combo'), h('b', null, p.nombre.replace(/\s·\s(Mediodía|Tarde|Finde)\b/i, '') + (t ? ' · ' + money(valePlan(p, t.id).precio) : '')), t ? h('span', { class: 'muted small' }, `${franja(t)} · Te marcamos solo los días que se puede`) : '', h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); calendario(); } }, 'Ver otros combos'));
 }
 function colorearSlots(cont, sl) {
   const T = S.cfg.tipos || []; if (!T.length) return;
@@ -101,14 +101,20 @@ function colorearSlots(cont, sl) {
 }
 function horarios() {
   const sl = ((S.disp.dias[S.fecha]) || []).filter(slotVale), multi = (S.pub.salones || []).length > 1, nom = id => ((S.pub.salones || []).find(s => s.id === id) || {}).nombre;
-  const cont = $('#horarios'); cont.replaceChildren(h('h2', { class: 't' }, 'Horarios del ' + flarga(S.fecha)), leyenda(), h('div', { class: 'slots' }, sl.map(s => s.estado !== 'libre' ? h('div', { class: 'slot off' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, 'aria-disabled': 'true' }, h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), h('div', { class: 'p muted' }, 'No disponible')) : h('button', { class: 'slot' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, onclick: () => { S.slot = s; S.plan = null; formulario(); } }, h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), planesDeSlot(s).length ? h('div', { class: 'p small' }, 'Desde ' + money(Math.min(...planesDeSlot(s).map(p => valePlan(p, s.turnoId).precio)))) : h('div', { class: 'p' }, money(s.precio), h('div', { class: 'muted small', style: 'font-weight:600' }, s.sena > 0 ? 'Seña ' + money(s.sena) : 'Sin seña'))))));
+  const cont = $('#horarios'); cont.replaceChildren(h('h2', { class: 't' }, 'Horarios del ' + flarga(S.fecha)), leyenda(), h('div', { class: 'slots' }, sl.map(s => s.estado !== 'libre' ? h('div', { class: 'slot off' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, 'aria-disabled': 'true' }, h('div', null, h('b', null, inicios(s).length ? (s.etiqueta || '') : `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [inicios(s).length ? franja(s) : s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), h('div', { class: 'p muted' }, 'No disponible')) : h('button', { class: 'slot' + (colorDe(s.salonId) ? ' sc' : ''), style: colorDe(s.salonId) ? '--sc:' + colorDe(s.salonId) : null, onclick: () => { S.slot = s; S.plan = null; formulario(); } }, h('div', null, h('b', null, inicios(s).length ? (s.etiqueta || '') : `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, [inicios(s).length ? franja(s) : s.etiqueta, multi ? nom(s.salonId) : ''].filter(Boolean).join(' · '))), planesDeSlot(s).length ? h('div', { class: 'p small' }, 'Desde ' + money(Math.min(...planesDeSlot(s).map(p => valePlan(p, s.turnoId).precio)))) : h('div', { class: 'p' }, money(s.precio), h('div', { class: 'muted small', style: 'font-weight:600' }, s.sena > 0 ? 'Seña ' + money(s.sena) : 'Sin seña'))))));
   colorearSlots(cont, sl);
   cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ───── Asistente (config.json "asistente": true): cumple → invitados → 7 días con precios → horario → combo y adicionales → resumen.
    Reserva con el mismo sistema de siempre (panel, caja, avisos). Los adicionales quedan anotados en la reserva. ───── */
-const A = { cumple: '', nino: '', edad: '', ninos: 25, adultos: 20, ini: '', slot: null, fecha: '', plan: null, adic: [] };
+const A = { cumple: '', nino: '', edad: '', ninos: 25, adultos: 20, ini: '', slot: null, fecha: '', plan: null, adic: [], hora: '' };
+/* Hora de inicio a elección (config.json "horaInicio": {duracion, decorar, paso} en minutos): el turno es una franja y cada fiesta elige cuándo empieza dentro de ella. */
+const aMin = x => { const [a, b] = String(x || '0:0').split(':').map(Number); return a * 60 + (b || 0); }, aHH = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const inicios = s => { const c = S.cfg && S.cfg.horaInicio; if (!c || !s) return []; const a = aMin(s.inicio); let f = aMin(s.fin); if (f <= a) f += 1440; const o = []; for (let m = a; m + c.duracion <= f; m += (c.paso || 30)) o.push(aHH(m)); return o.length > 1 ? o : []; };
+const finDe = hr => aHH(aMin(hr) + S.cfg.horaInicio.duracion), decoDe = hr => aHH(aMin(hr) - (S.cfg.horaInicio.decorar || 0));
+const franja = s => { const o = inicios(s); return o.length ? `Empieza entre las ${o[0]} y las ${o[o.length - 1]} hs` : `${s.inicio} a ${s.fin} hs`; };
+const fiestaTxt = hr => `Fiesta de ${hr} a ${finDe(hr)} hs` + (S.cfg.horaInicio.decorar ? ` · decorás desde las ${decoDe(hr)}` : '');
 const isoDe = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const masDias = (f, n) => { const d = parse(f); d.setDate(d.getDate() + n); return isoDe(d); };
 const corto = f => { const d = parse(f); return { dia: DSEM[d.getDay()], num: d.getDate(), mes: MESES[d.getMonth()] }; };
@@ -171,9 +177,11 @@ function asisHorarios() {
   const sl = (S.disp.dias[A.fecha]) || [], lib = sl.filter(s => s.estado === 'libre'), ps = lib.map(desde), min = ps.length ? Math.min(...ps) : null;
   asPagina(4, atrasBtn('Cambiar el día', asisDias), h('h2', { class: 'asT' }, 'Elegí el horario'), h('p', { class: 'muted small' }, flarga(A.fecha)),
     h('div', { class: 'slots' }, sl.map(s => { const libre = s.estado === 'libre', p = libre ? desde(s) : null, barato = p != null && p === min && ps.some(v => v > min);
-      return h('button', { type: 'button', class: 'slot' + (barato ? ' barato' : '') + (libre ? '' : ' off'), disabled: !libre, onclick: () => { A.slot = s; A.plan = null; asisCombo(); } },
-        h('div', null, h('b', null, `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, s.etiqueta || ''), barato ? h('span', { class: 'tg' }, 'Más económico') : ''),
+      const ini = inicios(s), sel = A.slot && A.slot.turnoId === s.turnoId;
+      const btn = h('button', { type: 'button', class: 'slot' + (barato ? ' barato' : '') + (libre ? '' : ' off') + (sel ? ' sel' : ''), disabled: !libre, onclick: () => { A.slot = s; A.plan = null; A.hora = ''; if (ini.length) return asisHorarios(); asisCombo(); } },
+        h('div', null, h('b', null, s.etiqueta || `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, franja(s)), barato ? h('span', { class: 'tg' }, 'Más económico') : ''),
         h('div', { class: 'p' }, libre ? [h('small', null, 'desde '), money(p)] : h('span', { class: 'muted small' }, 'Ocupado')));
+      return sel && ini.length ? h('div', { class: 'horas' }, btn, h('p', { class: 'muted small' }, '¿A qué hora empieza la fiesta?'), h('div', { class: 'hrs' }, ini.map(x => h('button', { type: 'button', class: 'hr', onclick: () => { A.hora = x; asisCombo(); } }, x))), h('p', { class: 'muted small' }, `Dura ${Math.round(S.cfg.horaInicio.duracion / 60)} horas` + (S.cfg.horaInicio.decorar ? ` y tenés ${S.cfg.horaInicio.decorar} minutos antes para decorar.` : '.'))) : btn;
     })));
 }
 
@@ -197,7 +205,7 @@ function asisCombo() {
       h('b', null, a.nombre), h('small', null, reg ? '🎁 De regalo' : (on ? '✓ ' : '+ ') + money(a.precio))); };
   go.onclick = () => { if (!A.plan) return; S.slot = A.slot; S.fecha = A.fecha; S.pre = { plan: A.plan, turno: A.slot.turnoId }; S.plan = null; formulario(); };
   const conC = o.filter(p => /Menú/.test(p.descripcion || '')), sinC = o.filter(p => !/Menú/.test(p.descripcion || ''));
-  asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Elegí tu combo'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${s.inicio} a ${s.fin} hs · ${A.ninos} niños y ${A.adultos} adultos`),
+  asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Elegí tu combo'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${A.hora ? fiestaTxt(A.hora) : franja(s)} · ${A.ninos} niños y ${A.adultos} adultos`),
     conC.length ? [h('h3', { class: 'sub' }, 'Con comida y bebida libre'), h('div', { class: 'cmbs' }, conC.map(plan))] : '',
     sinC.length ? [h('h3', { class: 'sub' }, conC.length ? 'Solo alquiler del salón' : 'Combos'), h('div', { class: 'cmbs' }, sinC.map(plan))] : '',
     !fit.length ? h('p', { class: 'muted small' }, 'Para esa cantidad de invitados no hay un combo armado: elegí el que más se acerque y contanos en los comentarios, o escribinos por WhatsApp.') : '',
@@ -231,6 +239,7 @@ function formulario(error) {
   const planBox = tieneP ? h('div', { class: 'pay', id: 'planes' }, h('span', { class: 'muted small', style: 'font-weight:600' }, pre ? 'Tu combo' : 'Elegí tu plan'), planes.map(p => h('label', null, h('input', { type: 'radio', name: 'plan', value: p.id, checked: S.plan && S.plan.id === p.id, onchange: () => { S.plan = p; act(); } }), h('div', null, h('b', null, p.nombre + ' · ' + money(p.precio)), p.descripcion ? h('div', { class: 'muted small' }, p.descripcion) : ''))), pre ? h('button', { type: 'button', class: 'link', onclick: () => { if (S.asis) return asisCombo(); soltarPre(); S.plan = null; formulario(); } }, S.asis ? 'Cambiar combo' : 'Ver otros combos de este horario') : '') : '';
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (tieneP && !S.plan) { const pb = $('#planes'); pb.classList.add('shake'); pb.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } enviar(f); } },
     planBox, modoBox,
+    inicios(s).length ? h('label', { class: 'field' }, h('span', null, 'Hora de inicio de la fiesta'), h('select', { name: 'horaInicio', required: true, value: S.asis ? A.hora : '' }, h('option', { value: '' }, 'Elegí la hora'), inicios(s).map(x => h('option', { value: x }, x + ' hs')))) : '',
     h('label', { class: 'field' }, h('span', null, 'Tu nombre'), h('input', { name: 'nombre', required: true, autocomplete: 'name', maxlength: '80' })),
     h('label', { class: 'field' }, h('span', null, 'Teléfono / WhatsApp'), h('input', { name: 'telefono', type: 'tel', required: true, autocomplete: 'tel', maxlength: '30' })),
     h('label', { class: 'field' }, h('span', null, 'Mail (para mandarte la confirmación)'), h('input', { name: 'email', type: 'email', autocomplete: 'email', maxlength: '120' })),
@@ -245,7 +254,7 @@ function formulario(error) {
     h('div', { class: 'hp', 'aria-hidden': 'true' }, h('input', { name: 'xr_cmp', type: 'text', tabindex: '-1', autocomplete: 'off', readonly: 'readonly', 'data-lpignore': 'true', 'data-1p-ignore': 'true' })),
     error ? h('div', { class: 'err' }, error) : '', goBtn,
     h('button', { type: 'button', class: 'btn line block', style: 'margin-top:.6rem', onclick: () => S.asis ? asisCombo() : calendario() }, 'Volver'));
-  const resumen = h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), `${s.inicio} a ${s.fin} hs` + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl);
+  const resumen = h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), (S.asis && A.hora ? fiestaTxt(A.hora) : franja(s)) + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl);
   const adRes = S.asis && A.adic.length ? h('div', { class: 'resumen adres' }, h('b', null, 'Adicionales'), A.adic.map(a => h('div', null, a.nombre + ' · ' + money(a.precio))), h('div', { class: 'muted small' }, 'Total con adicionales ' + money((S.plan ? S.plan.precio : 0) + totalAdic()) + '. Quedan anotados en tu reserva.')) : '';
   if (S.asis) asPagina(6, atrasBtn('Cambiar combo o adicionales', asisCombo), h('h2', { class: 'asT' }, 'Resumen de tu reserva'), A.nino ? h('p', { class: 'muted' }, `Cumple de ${A.nino}${A.edad ? ' · ' + A.edad + ' años' : ''} · ${A.ninos} niños y ${A.adultos} adultos`) : '', resumen, adRes, f);
   else pagina(3, h('button', { type: 'button', class: 'atras', onclick: () => calendario() }, h('span', { class: 'ar' }, '‹'), 'Cambiar día u horario'), h('h2', { class: 't' }, 'Tus datos'), resumen, f);
@@ -255,7 +264,7 @@ function formulario(error) {
 async function enviar(f) {
   const b = $('#go'), x = Object.fromEntries(new FormData(f)); { const hp = String(x.xr_cmp || '').trim().toLowerCase(); if (hp && Object.keys(x).some((k) => k !== 'xr_cmp' && String(x[k] || '').trim().toLowerCase() === hp)) x.xr_cmp = ''; } b.disabled = true; b.textContent = 'Reservando…';
   try {
-    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: S.asis ? [A.adic.length ? 'Adicionales: ' + A.adic.map(a => a.nombre + ' (' + money(a.precio) + ')').join(', ') + '.' : '', `Invitados aprox.: ${A.ninos} niños y ${A.adultos} adultos.`, x.nota || ''].filter(Boolean).join(' ').slice(0, 400) : x.nota, ninoNombre: x.ninoNombre || (S.asis ? A.nino : undefined), ninoEdad: x.ninoEdad || (S.asis ? A.edad : undefined), sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
+    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: [x.horaInicio ? `Hora de inicio: ${x.horaInicio} (${fiestaTxt(x.horaInicio)}).` : '', S.asis ? [A.adic.length ? 'Adicionales: ' + A.adic.map(a => a.nombre + ' (' + money(a.precio) + ')').join(', ') + '.' : '', `Invitados aprox.: ${A.ninos} niños y ${A.adultos} adultos.`].filter(Boolean).join(' ') : '', x.nota || ''].filter(Boolean).join(' ').slice(0, 400), ninoNombre: x.ninoNombre || (S.asis ? A.nino : undefined), ninoEdad: x.ninoEdad || (S.asis ? A.edad : undefined), sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
     history.replaceState(null, '', '?reserva=' + r.id); resultado(r, true);
   } catch (e) {
     if (e.codigo === 'PLAN_INVALIDO') { S.plan = null; S.pub = await llamar('config').catch(() => S.pub); return formulario(e.message); }
