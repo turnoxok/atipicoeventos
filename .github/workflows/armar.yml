@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.ver.outputs.armar == 'si'
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Instalar las librerías
         if: steps.ver.outputs.armar == 'si'
@@ -54,8 +54,7 @@ jobs:
           echo "import D from 'react-dom'; globalThis.__ReactDOM = D;" > setdom.js
           cp "$GITHUB_WORKSPACE/demo/herramientas/librerias.mjs" . && node librerias.mjs
           cp -r "$GITHUB_WORKSPACE/demo/herramientas" /tmp/tools && ln -sfn /tmp/r3/node_modules /tmp/tools/node_modules
-          CH=$(command -v google-chrome || command -v google-chrome-stable)
-          sed -i "s#chromium.launch({args#chromium.launch({executablePath:'$CH',args#" /tmp/tools/navegador-sandbox.mjs
+          npx playwright install --with-deps chromium
 
       - name: Armar
         if: steps.ver.outputs.armar == 'si'
