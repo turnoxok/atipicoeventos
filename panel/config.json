@@ -5,31 +5,44 @@
   {
    "clave": "alquiler",
    "patron": "alquiler",
-   "todos": true
+   "todos": true,
+   "color": "#4A9996",
+   "tab": "Alquiler del salón",
+   "tabSub": "Sin comida: la traés vos",
+   "tabOrden": 4
   },
   {
    "clave": "viernes",
    "patron": "viernes",
    "nombre": "Viernes: alquiler del salón",
-   "color": "#00b8e6"
+   "color": "#4A9996"
   },
   {
    "clave": "finde",
    "patron": "finde|sábado|domingo",
    "nombre": "Fin de semana: promos 9 a 14",
-   "color": "#7b2ff7"
+   "color": "#EE4854",
+   "tab": "Sábados, domingos y feriados",
+   "tabSub": "Promos 9 a 14 · con comida",
+   "tabOrden": 3
   },
   {
    "clave": "mediodia",
    "patron": "mediodía|mediodia",
    "nombre": "Lunes a jueves mediodía: promos 1 a 4",
-   "color": "#e6007e"
+   "color": "#F37E21",
+   "tab": "Lunes a jueves · Mediodía",
+   "tabSub": "Promos 1 a 4 · con comida",
+   "tabOrden": 1
   },
   {
    "clave": "tarde",
    "patron": "tarde",
    "nombre": "Lunes a jueves tarde: promos 5 a 8",
-   "color": "#f5a000"
+   "color": "#E9088C",
+   "tab": "Lunes a jueves · Tarde",
+   "tabSub": "Promos 5 a 8 · con comida",
+   "tabOrden": 2
   }
  ]
 }
