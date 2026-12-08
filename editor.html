@@ -4383,7 +4383,7 @@ function buildSvgExtrude(text, depthK, bevK, segK, lite, rev, arc) {
   const depth = Math.max(0.002, depthK) * H;
   const b0 = Math.min(depth * 0.45, Math.max(0, bevK) * 0.05 * H);
   if (rev) {   /* REVOLUCION: el perfil SVG (eje en el borde izquierdo, x=0) se gira sobre el eje vertical: esferas, conos, cilindros, torres, aros, perillas */
-    const nSeg = lite ? 24 : 56;
+    const nSeg = lite ? 48 : 56;   // Atípico: en celular las piezas redondas grandes (mesas) se veían con rectas
     const out = [];
     parts.forEach((pt) =&gt; {
       pt.shapes.forEach((sh) =&gt; {
