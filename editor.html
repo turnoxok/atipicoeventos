@@ -6060,7 +6060,7 @@ function Experience({ device }) {
     &lt;EnvSettingsCtx.Provider value={envCtx}&gt;
     &lt;PerfCtx.Provider value={perfValue}&gt;
       &lt;BlackFrameGuard renderDirect={true} active={forcedSafe == null &amp;&amp; !assetsLoading} onBlack={() =&gt; setSafe((v) =&gt; Math.min(3, v + 1))} /&gt;
-      {autoOn &amp;&amp; monitorOn &amp;&amp; forcedQ == null &amp;&amp; &lt;PerformanceMonitor ms={800} iterations={4} bounds={() =&gt; [22, 55]} flipflops={3} onChange={({ fps }) =&gt; { if (debugOn) setFpsNow(Math.round(fps)); }} onDecline={() =&gt; { if (forcedQ == null) setTier((t) =&gt; Math.max(0, t - 1)); }} onIncline={() =&gt; { if (forcedQ == null) setTier((t) =&gt; Math.min(IS_PHONE ? 1 : 2, t + 1)); }} /&gt;}
+      {autoOn &amp;&amp; monitorOn &amp;&amp; forcedQ == null &amp;&amp; &lt;PerformanceMonitor ms={800} iterations={4} bounds={() =&gt; [14, 55]} flipflops={3} onChange={({ fps }) =&gt; { if (debugOn) setFpsNow(Math.round(fps)); }} onDecline={() =&gt; { if (forcedQ == null) setTier((t) =&gt; Math.max(0, t - 1)); }} onIncline={() =&gt; { if (forcedQ == null) setTier((t) =&gt; Math.min(IS_PHONE ? 1 : 2, t + 1)); }} /&gt;}
       &lt;ScrollSmoother /&gt;
       &lt;MenuFreeze /&gt;
       &lt;SceneEnvironment /&gt;
