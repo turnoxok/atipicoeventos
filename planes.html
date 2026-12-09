@@ -203,6 +203,8 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .cargando{grid-column:1/-1;text-align:center;opacity:.8;padding:40px 0}
   .cargando a{font-weight:700}
   [hidden]{display:none!important}
+  .firma{text-align:center;opacity:.6;font-size:.74rem;letter-spacing:.08em;padding:1.8rem 1rem calc(1rem + env(safe-area-inset-bottom,0px))}
+  .firma a{color:inherit}
   .weeb-back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:200;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border:0;border-radius:999px;background:rgba(var(--t-1e3a19-rgb,30,58,25),.82);color:#fff;font:600 .85rem 'Montserrat',system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .weeb-back:active{transform:scale(.96)}
   body{padding-top:68px!important}
@@ -289,6 +291,7 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   </div>
 
   <p class="note" id="pgNota"></p>
+  <div class="firma">Hecho con <a href="https://www.tuweeb.com" target="_blank" rel="noopener">tuweeb</a></div>
 </div>
 <script>
 /* Dentro del sitio (iframe) "Volver al sitio" cierra la página y el 3D sigue cargado; suelta, vuelve al sitio normal. */
