@@ -49,13 +49,14 @@ if(id){
   if(cacheada){cacheada.id=id;conDemo(cacheada);T.fresca=Promise.race([pedir().then(function(d){if(T.demo){T.demo.datos=d.datos;T.demo.fichaV=d.fichaV;T.demo.whatsapp=d.whatsapp;T._dd=null}return d}),new Promise(function(r){setTimeout(r,2500)})]).catch(function(){});pedir().then(function(d){if(T.demo){T.demo.creada=d.creada;T.demo.conPedido=d.conPedido;T.demo.suspendida=d.suspendida;suspender(!!d.suspendida);if(!d.suspendida)try{document.documentElement.style.overflow=''}catch(e){}}}).catch(function(){})}
   else{
     /* primera vez en este dispositivo: la página espera (hasta 5 s) la marca de la demo para no mostrar la de otro negocio */
+    if(!T.cliente){   /* web de un cliente: abre directo con su marca, sin la pantalla de tuweeb */
     var st=document.createElement('style');st.id='tema-espera';st.textContent='html.tema-espera body{visibility:hidden}';document.head.appendChild(st);R.classList.add('tema-espera');
     /* mientras tanto: ni logo ni nombre de otro negocio; pantalla neutra de tuweeb y pestaña neutra */
     try{document.title='tuweeb · preparando tu weeb';var fv=document.querySelector('link[rel~=icon]');if(fv){fv.type='image/svg+xml';fv.href=RAIZ+'reservar/tuweeb-icono.svg'}
       var sp=document.createElement('div');sp.id='tema-splash';sp.setAttribute('role','status');sp.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:14px;background:linear-gradient(#2b1c44,#1a1026);color:#fbf9ff;font:600 15px Montserrat,system-ui,sans-serif;visibility:visible';
       sp.innerHTML='<img src="'+RAIZ+'reservar/tuweeb-icono.svg" alt="" width="84" height="84" style="animation:tsp 1.4s ease-in-out infinite"><span>Preparando tu weeb…</span><style>@keyframes tsp{50%{transform:scale(1.08);opacity:.75}}@media(prefers-reduced-motion:reduce){#tema-splash img{animation:none!important}}</style>';
       (document.body||R).appendChild(sp);
-      if(!document.body)document.addEventListener('DOMContentLoaded',function(){if(!sp.parentNode&&R.classList.contains('tema-espera'))document.body.appendChild(sp)})}catch(e){}
+      if(!document.body)document.addEventListener('DOMContentLoaded',function(){if(!sp.parentNode&&R.classList.contains('tema-espera'))document.body.appendChild(sp)})}catch(e){}}
     T.listo=new Promise(function(ok){var fin=function(){R.classList.remove('tema-espera');var sp=document.getElementById('tema-splash');if(sp)sp.remove();ok()};var tm=null;var mal=function(){clearTimeout(tm);if(T.cliente){fin();return}/* la web de un cliente nunca queda trabada: abre igual con lo que trae */var sp=document.getElementById('tema-splash');if(sp){sp.innerHTML='<img src="'+RAIZ+'reservar/tuweeb-icono.svg" alt="" width="64" height="64"><span style="text-align:center;max-width:280px">No pudimos abrir esta web. Revisá tu conexión o que el link esté completo.</span><button type="button" style="all:unset;cursor:pointer;background:#e8693a;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700" onclick="location.reload()">Reintentar</button>'}else fin()};
       tm=setTimeout(mal,T.cliente?8000:20000);
       pedir().then(function(d){clearTimeout(tm);conDemo(d);aplicar();T.tarde=true;if(/^tuweeb · preparando/.test(document.title))document.title=(T.nombre||'tuweeb');if(window.__temaListo)window.__temaListo();fin()},function(){mal()})});
@@ -146,7 +147,7 @@ document.addEventListener('click',function(e){if(!T.demoId||T.cliente||/\/panel\
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#sin-config"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();T.avisoSinConfig(a.getAttribute('href'))},true);
 T.aplicarDatos=function(P){var D=T.datosDemo();if(!D||!P)return;
   if(T.logo&&!T.sinRecolor&&P.menu&&P.menu.logoUrl)P.menu.logoUrl=T.logo;/* el logo flotante es siempre el de la ficha (el mismo de la carga, el pie y el 3D) */
-  if(P.menu&&P.menu.items)P.menu.items.forEach(function(it){if(it&&/maps/.test(it.href||'')&&(D.maps||D.dir)){it.href='./mapa.html';it.newTab=false;it.ask='¿Ver cómo llegar?'}});
+  if(P.menu&&P.menu.items)P.menu.items.forEach(function(it){if(it&&/maps|sin-config-mapa/.test(it.href||'')&&(D.maps||D.dir)){it.href='./mapa.html';it.newTab=false;it.ask='¿Ver cómo llegar?'}});
   var nom=D.nombre,wlink=(T.cliente&&D.wa)?'https://wa.me/'+D.wa+'?text='+encodeURIComponent('¡Hola! Quiero consultar por una reserva en '+nom+'.'):'';/* demo: el botón de WhatsApp nunca funciona; en la web de un cliente usa el WhatsApp que cargó en su panel */
   (P.sections||[]).forEach(function(s){if(s&&s.type==='footer'){
     if(T.sinRecolor){/* sitio propio del cliente: los datos de la ficha mandan, pero si faltan se conserva lo que ya tiene el sitio: nunca se pierde un dato básico */
