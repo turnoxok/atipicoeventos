@@ -132,9 +132,10 @@ function pantallaLogin() {
 /* botón para instalar el panel como app, también en la pantalla de ingreso (así sirve mandar el link directo) */
 function pintarInstalar() {
   const b = document.getElementById('instalar-box'); if (!b) return;
-  const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone, ya = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  const ios = /iphone|ipad/i.test(navigator.userAgent), ya = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
   if (ya) { b.replaceChildren(); return; }
-  b.replaceChildren(S.instalar ? h('button', { type: 'button', class: 'btn soft block', onclick: async () => { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; pintarInstalar(); } }, '📲 Instalar el panel como app') : ios ? h('p', { class: 'muted small' }, '📲 Para tenerlo como app: tocá Compartir en Safari y elegí «Agregar a inicio».') : '');
+  const ayuda = h('p', { class: 'muted small', style: 'margin-top:.6rem', hidden: true }, ios ? 'En iPhone: tocá el botón Compartir de Safari (el cuadrado con la flecha) y elegí «Agregar a inicio».' : 'Tocá el menú del navegador (los 3 puntitos) y elegí «Instalar app» o «Agregar a la pantalla de inicio».');
+  b.replaceChildren(h('button', { type: 'button', class: 'btn block', style: 'margin-bottom:.2rem', onclick: async () => { if (S.instalar) { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; pintarInstalar(); } else ayuda.hidden = false; } }, '📲 Descargar la app'), ayuda);
 }
 function salir(vencida) { if (!vencida && window.TEMA && TEMA.demoId) { try { sessionStorage.setItem('weeb_salio', '1'); } catch (e) {} } S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
 
