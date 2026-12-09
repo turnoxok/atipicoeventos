@@ -79,7 +79,7 @@ async function iniciar() {
   try { S.pub = await llamar('config', {}, 'get'); if (window.TEMA && TEMA.nombre) S.pub.nombre = TEMA.nombre; } catch (e) { S.pub = { nombre: 'Panel', colorPrincipal: '#8149bd', salones: [] }; }
   marca();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.instalar = e; if (S.user && !sheetEl && S.view === 'ajustes') render(); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.instalar = e; pintarInstalar(); if (S.user && !sheetEl && S.view === 'ajustes') render(); });
   if (S.token) { try { S.user = await api('admin.ping'); } catch (e) { S.token = ''; } }
   /* En una demo no se pide mail ni clave: se entra directo (si la clave inicial fue cambiada, o se tocó Salir, aparece la pantalla de ingreso). */
   if (!S.user && window.TEMA && TEMA.demoId && !TEMA.cliente && !sessionStorage.getItem('weeb_salio')) {
@@ -126,7 +126,15 @@ function pantallaLogin() {
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); const d = datos(f), b = $('button', f); accion(b, async () => { let r; try { r = await llamar('login', { email: d.email, clave: d.clave }); } catch (e) { if (e.codigo === 'CLAVE_PENDIENTE') return pantallaPrimeraClave(d.email); throw e; } await iniciarSesion(r, d.email); }); } },
     campo('Mail', inp('email', { type: 'email', required: true, autocomplete: 'username', value: (window.TEMA && TEMA.cliente) ? (localStorage.getItem('weeb_email') || '') : (localStorage.getItem('weeb_email_' + ((window.TEMA && TEMA.demoId) || '')) || (window.TEMA && TEMA.demo && TEMA.demo.email) || localStorage.getItem('weeb_email') || '') })),
     campo('Clave', inp('clave', { type: 'password', required: true, autocomplete: 'current-password', value: (window.TEMA && TEMA.demoId && !TEMA.cliente) ? 'demo1234' : '' })), h('button', { class: 'btn block' }, 'Entrar'));
-  $app().replaceChildren(h('div', { class: 'login' }, logo(64), h('h1', null, S.pub.nombre || 'Panel'), h('p', { class: 'sub' }, (window.TEMA && TEMA.demoId && !TEMA.cliente) ? 'Es una demo: lo que cargues queda guardado en este dispositivo. Clave inicial: demo1234 (la podés cambiar en Seguridad).' : 'Entrá para gestionar tus reservas.'), f, h('button', { type: 'button', class: 'link', onclick: () => pantallaOlvide(datos(f).email) }, '¿Olvidaste tu clave?'), volverBtn(), firma()));
+  $app().replaceChildren(h('div', { class: 'login' }, logo(64), h('h1', null, S.pub.nombre || 'Panel'), h('p', { class: 'sub' }, (window.TEMA && TEMA.demoId && !TEMA.cliente) ? 'Es una demo: lo que cargues queda guardado en este dispositivo. Clave inicial: demo1234 (la podés cambiar en Seguridad).' : 'Entrá para gestionar tus reservas.'), f, h('div', { id: 'instalar-box', style: 'margin-top:1rem;text-align:center' }), h('button', { type: 'button', class: 'link', onclick: () => pantallaOlvide(datos(f).email) }, '¿Olvidaste tu clave?'), volverBtn(), firma()));
+  pintarInstalar();
+}
+/* botón para instalar el panel como app, también en la pantalla de ingreso (así sirve mandar el link directo) */
+function pintarInstalar() {
+  const b = document.getElementById('instalar-box'); if (!b) return;
+  const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone, ya = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  if (ya) { b.replaceChildren(); return; }
+  b.replaceChildren(S.instalar ? h('button', { type: 'button', class: 'btn soft block', onclick: async () => { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; pintarInstalar(); } }, '📲 Instalar el panel como app') : ios ? h('p', { class: 'muted small' }, '📲 Para tenerlo como app: tocá Compartir en Safari y elegí «Agregar a inicio».') : '');
 }
 function salir(vencida) { if (!vencida && window.TEMA && TEMA.demoId) { try { sessionStorage.setItem('weeb_salio', '1'); } catch (e) {} } S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
 
