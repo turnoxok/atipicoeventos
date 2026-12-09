@@ -792,9 +792,30 @@ const CUMPLE_DEF = [
     texto: '¡Hola {papa}! ⏰ Falta 1 mes para el cumple de {nino} ({fecha}). {edad}Todavía quedan fechas libres 🎈\n\nEscribinos y te ayudamos a armar la fiesta: vos elegís la hora y el combo, nosotros nos ocupamos del resto 💛' }
 ];
 const ckey = k => 'cumples-' + ((S.cfg && S.cfg.cliente) || 'panel') + '-' + k;
-function cumpleTextos() { let x = null; try { x = JSON.parse(localStorage.getItem(ckey('textos')) || 'null'); } catch (e) {} return CUMPLE_DEF.map((d, i) => ({ ...d, ...((x && x[i]) || {}) })); }
-function cumpleEnviados() { try { return JSON.parse(localStorage.getItem(ckey('env')) || '{}') || {}; } catch (e) { return {}; } }
-function cumpleMarcar(k, como) { const e = cumpleEnviados(); e[k] = { como, fecha: hoy() }; try { localStorage.setItem(ckey('env'), JSON.stringify(e)); } catch (x) {} }
+/* Textos, marcas de enviado y el envío automático viven en la planilla (pestaña «Cumples», vía la fábrica).
+   Lo que había guardado en este navegador se pasa una sola vez a la planilla. */
+const CUMPLE_MAIL = { remitente: 'Atípico Eventos', responderA: 'atipicofiestas@gmail.com', web: 'https://atipicofiestas.com.ar' };
+const CUMPLE = { st: null };
+function cumpleLocal(k) { try { return JSON.parse(localStorage.getItem(ckey(k)) || 'null'); } catch (e) { return null; } }
+async function cumpleCargar() {
+  let st; try { st = await api('admin.cumplesLeer', {}); }
+  catch (e) { if (!/desconocida/i.test(e.message)) throw e; CUMPLE.st = { local: true, textos: cumpleLocal('textos') || [], env: cumpleLocal('env') || {} }; return CUMPLE.st; }   // la fábrica todavía no se actualizó: sigue como antes, en este navegador
+  const sinTextos = !(st.textos || []).every(t => t && t.texto), envL = cumpleLocal('env') || {}, faltan = Object.keys(envL).filter(k => !(st.env || {})[k]);
+  if (sinTextos || faltan.length || !st.ajustes || st.ajustes.remitente !== CUMPLE_MAIL.remitente) {
+    const txL = cumpleLocal('textos'), q = { ajustes: CUMPLE_MAIL };
+    if (sinTextos) q.textos = CUMPLE_DEF.map((d, i) => { const t = { ...d, ...((txL && txL[i]) || {}) }; return { asunto: t.asunto, texto: t.texto }; });
+    if (faltan.length) { q.env = {}; faltan.forEach(k => { q.env[k] = envL[k]; }); }
+    st = await api('admin.cumplesGuardar', q);
+    try { localStorage.removeItem(ckey('textos')); localStorage.removeItem(ckey('env')); } catch (e) {}
+  }
+  CUMPLE.st = st; return st;
+}
+function cumpleTextos() { const x = (CUMPLE.st && CUMPLE.st.textos) || []; return CUMPLE_DEF.map((d, i) => ({ ...d, ...(x[i] || {}) })); }
+function cumpleLocalGuardar(k, v) { try { if (v == null) localStorage.removeItem(ckey(k)); else localStorage.setItem(ckey(k), JSON.stringify(v)); } catch (e) {} }
+async function cumpleGuardarTextos(tx) { if (CUMPLE.st && CUMPLE.st.local) { cumpleLocalGuardar('textos', tx); CUMPLE.st.textos = tx || []; return; } CUMPLE.st = await api('admin.cumplesGuardar', { textos: tx || CUMPLE_DEF.map(d => ({ asunto: d.asunto, texto: d.texto })) }); }
+function cumpleEnviados() { return (CUMPLE.st && CUMPLE.st.env) || {}; }
+function cumpleMarcar(k, como) { const e = cumpleEnviados(); e[k] = { como, fecha: new Date().toISOString() }; if (CUMPLE.st && CUMPLE.st.local) { cumpleLocalGuardar('env', e); return Promise.resolve(); } return api('admin.cumplesMarcar', { clave: k, como }).catch(er => toast(er.message, 'err')); }
+const cuandoEnv = x => { const d = new Date(x && x.fecha); return isNaN(d) ? '' : d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); };
 const fechaLarga = d => d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
 function cumpleLlenar(t, c) {
   const nom = (S.pub && S.pub.nombre) || 'el salón';
@@ -802,7 +823,7 @@ function cumpleLlenar(t, c) {
 }
 async function vCumples(main) {
   cargando(main);
-  let rs; try { rs = await api('admin.reservas', {}); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
+  let rs; try { [rs] = await Promise.all([api('admin.reservas', {}), cumpleCargar()]); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
   const H = new Date(hoy() + 'T12:00:00'), DIA = 86400000, vale = r => r.estado !== 'cancelada' && r.estado !== 'vencida';
   const tel = r => String(r.telefono || '').replace(/\D/g, '');
   const porChico = {};
@@ -828,8 +849,8 @@ async function vCumples(main) {
     const wa = c.tel ? (cel ? 'whatsapp://send?phone=' + num + '&text=' : 'https://wa.me/' + num + '?text=') + encodeURIComponent(waTxt) : '';
     const mailCuerpo = msg + '\n\n────────────\n🎈 Mirá los combos: ' + base + 'planes.html\n📅 Elegí tu fecha y reservá: ' + base + 'reservar/\n' + ((S.pub && S.pub.whatsapp) ? '💬 WhatsApp: https://wa.me/' + String(S.pub.whatsapp).replace(/\D/g, '') + '\n' : '') + '\n¡Te esperamos!\n' + ((S.pub && S.pub.nombre) || '');
     const mail = c.email ? 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(cumpleLlenar(t ? t.asunto : '', c)) + '&body=' + encodeURIComponent(mailCuerpo) : '';
-    const marcar = como => () => { cumpleMarcar(k, como); api('admin.notaGuardar', { reservaId: c.r.id, texto: '🎂 Cumples que vuelven: ' + t.nombre.toLowerCase() + ' enviado por ' + como }).catch(() => {}); setTimeout(() => vCumples(main), 400); };
-    const estado = c.ya ? h('span', { class: 'chip ok' }, '🎉 Ya reservó') : hecho ? h('span', { class: 'chip ok' }, '✓ ' + t.nombre.split(' · ')[0] + ' enviado') : t ? h('span', { class: 'chip warn' }, t.nombre.split(' · ')[0] + ' de 3') : h('span', { class: 'chip' }, 'Pronto');
+    const marcar = como => () => { const p = cumpleMarcar(k, como); api('admin.notaGuardar', { reservaId: c.r.id, texto: '🎂 Cumples que vuelven: ' + t.nombre.toLowerCase() + ' enviado por ' + como }).catch(() => {}); Promise.all([p, new Promise(r => setTimeout(r, 400))]).then(() => vCumples(main)); };
+    const estado = c.ya ? h('span', { class: 'chip ok' }, '🎉 Ya reservó') : hecho ? h('span', { class: 'chip ok' }, '✓ ' + t.nombre.split(' · ')[0] + (hecho.como === 'solo' ? ' salió solo' : ' enviado') + (cuandoEnv(hecho) ? ' · ' + cuandoEnv(hecho) : '')) : t ? h('span', { class: 'chip warn' }, t.nombre.split(' · ')[0] + ' de 3') : h('span', { class: 'chip' }, 'Pronto');
     const botones = (!c.ya && t && !hecho) ? h('div', { class: 'row', style: 'margin-top:.7rem;gap:.5rem;flex-wrap:wrap' },
       wa ? h('a', { class: 'btn sm', href: wa, target: '_blank', rel: 'noopener', onclick: marcar('WhatsApp') }, 'Enviar por WhatsApp') : '',
       mail ? h('a', { class: 'btn sm soft', href: mail, onclick: marcar('mail') }, 'Enviar por mail') : '',
@@ -845,10 +866,28 @@ async function vCumples(main) {
       h('input', { 'data-i': i, 'data-c': 'asunto', value: t.asunto, placeholder: 'Asunto del mail', style: 'width:100%;margin-bottom:.4rem' }),
       h('textarea', { 'data-i': i, 'data-c': 'texto', rows: '5', style: 'width:100%' }, t.texto))),
     h('div', { class: 'row', style: 'gap:.5rem;flex-wrap:wrap' },
-      h('button', { class: 'btn sm', type: 'button', onclick: e => { const x = CUMPLE_DEF.map(() => ({})); e.target.closest('details').querySelectorAll('[data-i]').forEach(el => { x[el.dataset.i][el.dataset.c] = el.value; }); try { localStorage.setItem(ckey('textos'), JSON.stringify(x)); } catch (er) {} toast('Mensajes guardados', 'ok'); vCumples(main); } }, 'Guardar mensajes'),
-      h('button', { class: 'btn sm line', type: 'button', onclick: () => { try { localStorage.removeItem(ckey('textos')); } catch (er) {} toast('Volvieron los textos originales', 'ok'); vCumples(main); } }, 'Volver a los originales')));
+      h('button', { class: 'btn sm', type: 'button', onclick: e => { const x = CUMPLE_DEF.map(() => ({})); e.target.closest('details').querySelectorAll('[data-i]').forEach(el => { x[el.dataset.i][el.dataset.c] = el.value; }); accion(e.target, async () => { await cumpleGuardarTextos(x.map((y, i) => ({ asunto: y.asunto != null ? y.asunto : textos[i].asunto, texto: y.texto != null ? y.texto : textos[i].texto }))); toast('Mensajes guardados', 'ok'); vCumples(main); }); } }, 'Guardar mensajes'),
+      h('button', { class: 'btn sm line', type: 'button', onclick: e => accion(e.target, async () => { await cumpleGuardarTextos(null); toast('Volvieron los textos originales', 'ok'); vCumples(main); }) }, 'Volver a los originales')));
+  /* envío automático por mail: arranca apagado; se prende acá */
+  const st = CUMPLE.st || {}, porId = {}; rs.forEach(r => { porId[r.id] = r; });
+  const solos = Object.keys(env).filter(k => env[k] && env[k].como === 'solo').sort((a, b) => String(env[b].fecha).localeCompare(String(env[a].fecha))).slice(0, 15);
+  const sw = h('input', { type: 'checkbox', checked: !!st.activo, onchange: e => { const on = e.target.checked; e.target.disabled = true;
+    api('admin.cumplesGuardar', { activo: on }).then(r => { CUMPLE.st = r; toast(on ? 'Listo: los avisos salen solos por mail' : 'Envío automático pausado', 'ok'); vCumples(main); })
+      .catch(er => { toast(er.message, 'err'); e.target.checked = !on; e.target.disabled = false; }); } });
+  const auto = st.local ? h('div', { class: 'card', style: 'margin-bottom:1rem' }, h('p', { class: 'muted small', style: 'margin:0' }, '✉️ Muy pronto vas a poder hacer que estos avisos salgan solos por mail.')) : h('div', { class: 'card', style: 'margin-bottom:1rem' },
+    h('label', { class: 'row', style: 'gap:.6rem;align-items:center;font-weight:700;cursor:pointer' }, sw, 'Mandar los avisos solos por mail'),
+    h('p', { class: 'muted small', style: 'margin:.5rem 0 .8rem' }, st.activo
+      ? 'Prendido: todos los días a la mañana salen solos los avisos que tocan (3 meses, 2 meses y 1 mes antes), a quienes dejaron su mail. Nunca se manda dos veces el mismo aviso.'
+      : 'Apagado: no sale ningún mail solo. Antes de prenderlo, mandate una prueba para ver cómo llega.'),
+    h('div', { class: 'row', style: 'gap:.5rem;flex-wrap:wrap;align-items:center' },
+      h('button', { class: 'btn sm soft', type: 'button', onclick: e => accion(e.target, async () => { const r = await api('admin.cumplesPrueba', { aviso: 0 }); toast('Te mandamos una prueba a ' + r.a, 'ok'); }) }, 'Mandarme una prueba'),
+      st.bajas ? h('span', { class: 'muted small' }, st.bajas + (st.bajas === 1 ? ' persona pidió' : ' personas pidieron') + ' no recibir más avisos') : ''),
+    solos.length ? h('div', { style: 'margin-top:.9rem' }, h('b', { class: 'small' }, 'Salieron solos'),
+      solos.map(k => { const [rid, , et] = k.split('|'), r = porId[rid] || {}; return h('div', { class: 'muted small', style: 'margin-top:.3rem' },
+        '✉️ ' + cuandoEnv(env[k]) + ' · ' + (CUMPLE_DEF[+et] ? CUMPLE_DEF[+et].nombre.split(' · ')[0] : 'Aviso') + ' · ' + (String(r.ninoNombre || '').trim() || 'cumpleañero') + (env[k].a ? ' · ' + env[k].a : '')); })) : '');
   main.replaceChildren(...[h('div', { class: 'bar' }, h('h2', null, 'Cumples que vuelven')),
     h('p', { class: 'muted small', style: 'margin:-.2rem 0 1rem' }, 'Los chicos cumplen el mismo día todos los años. Acá ves quién festejó con vos y cuándo se acerca su próximo cumple, para invitarlo a volver: 3 meses, 2 meses y 1 mes antes.'),
+    auto,
     lista.length ? [
       h('h3', { class: 'sec' }, ahora.length ? 'Para avisar ahora (' + ahora.length + ')' : 'Para avisar ahora'),
       ahora.length ? ahora.map(fila) : h('p', { class: 'muted small' }, 'No hay avisos pendientes. ¡Todo al día! 🙌'),
