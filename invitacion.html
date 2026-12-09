@@ -115,7 +115,7 @@
 <body>
 <a class="weeb-back" href="./">← Volver al sitio</a>
 <div class="wrap">
-  <div class="brand"><img src="./assets/models/planetaninos-logo.png" alt="Planeta Niños" /></div>
+  <div class="brand"><img src="./assets/img/ATIPICO.svg" alt="ATIPICO EVENTOS" /></div>
   <div class="main">
     <div class="side">
       <div class="hd">
@@ -199,7 +199,7 @@
   }
   var $ = function (id) { return document.getElementById(id); };
   var BG = ['fondo1.jpg', 'fondo2.jpg', 'fondo3.jpg', 'fondo4.jpg'].map(function (n) { var i = new Image(); i.src = './assets/inv/' + n; i.onload = rerender; return i; });
-  var SHEEP = new Image(); SHEEP.src = (window.TEMA && TEMA.logo) || './assets/models/planetaninos-logo.png'; SHEEP.onload = rerender;   // el marciano: solo como relleno cuando no hay foto
+  var SHEEP = new Image(); SHEEP.src = (window.TEMA && TEMA.logo) || './assets/img/ATIPICO.svg'; SHEEP.onload = rerender;   // el marciano: solo como relleno cuando no hay foto
   var LOGO = new Image(); LOGO.src = (window.TEMA && TEMA.logo) || './assets/img/ATIPICO.svg'; LOGO.onload = function () { STK = null; rerender(); };   // el nombre, sin marciano
   var photo = null, FAST = false, PHV = 0;
   function sig() { return JSON.stringify(state()) + '|' + PHV; }

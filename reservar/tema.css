@@ -20,7 +20,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(var(--t-b1c74d
 .weeb-back{background:rgba(var(--t-1e3a19-rgb,30,58,25),.82)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .cal .day.off,.cal .day.off:hover{background:rgba(0,0,0,.16)}
 /* carga suave: el marciano flota */
-.tw3d{content:url(../assets/models/planetaninos-marciano.png);width:84px;height:auto;animation:flota 2.4s ease-in-out infinite;transform:none}
+.tw3d{content:url(../assets/img/ATIPICO.svg);width:96px;height:auto;animation:flota 2.4s ease-in-out infinite;transform:none}
 @keyframes flota{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){.tw3d{animation:none}}
 #app>*,.page>*,.wrap>*{animation:tfade .35s ease-out both}
