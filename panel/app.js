@@ -35,6 +35,8 @@ const IC = { agenda: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="
 /* ───── estado y API ───── */
 const S = { cfg: null, pub: null, token: localStorage.getItem('weeb_token') || '', user: null, view: 'inicio', mes: mesDe(hoy()), reFiltro: 'prox', reQ: '', cajaMes: mesDe(hoy()), salones: [], turnos: [], instalar: null };
 const $app = () => $('#app');
+/* el aviso de "se puede instalar" llega apenas abre la página: se escucha desde el arranque para no perderlo */
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.instalar = e; try { pintarInstalar(); if (S.user && !sheetEl && S.view === 'ajustes') render(); } catch (x) {} });
 
 async function fetchSeguro(url, opts) { if (window.TEMA && TEMA.demoId && !TEMA.cliente) { if (!window.DEMO_BACKEND) throw new Error('No se pudo iniciar la web. Recargá la página.'); return DEMO_BACKEND.fetch(url, opts); } const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000); try { return await fetch(url, { ...(opts || {}), signal: ctl.signal }); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Está tardando demasiado. Probá de nuevo en un momento.' : 'No hay conexión. Revisá tu internet y probá de nuevo.'); } finally { clearTimeout(tm); } }
 async function llamar(action, data, publico) {
@@ -79,7 +81,6 @@ async function iniciar() {
   try { S.pub = await llamar('config', {}, 'get'); if (window.TEMA && TEMA.nombre) S.pub.nombre = TEMA.nombre; } catch (e) { S.pub = { nombre: 'Panel', colorPrincipal: '#8149bd', salones: [] }; }
   marca();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.instalar = e; pintarInstalar(); if (S.user && !sheetEl && S.view === 'ajustes') render(); });
   if (S.token) { try { S.user = await api('admin.ping'); } catch (e) { S.token = ''; } }
   /* En una demo no se pide mail ni clave: se entra directo (si la clave inicial fue cambiada, o se tocó Salir, aparece la pantalla de ingreso). */
   if (!S.user && window.TEMA && TEMA.demoId && !TEMA.cliente && !sessionStorage.getItem('weeb_salio')) {
