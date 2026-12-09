@@ -5754,6 +5754,7 @@ function WarmUp() {
       const now = performance.now(), el = now - t0;
       if (roll) {
         /* recorrido previo de todas las poses detrás del loader: así cada estado (luces, sombras, fades) ya se usó una vez antes de que scrollees */
+        if (window.__ldrSale || !document.querySelector(".ldr")) { endRoll(); return; }   /* el cargador ya se fue: no se recorre a la vista */
         roll.f++;
         window.__wbRoll = Math.min(1, Math.floor(roll.f / 2) / STEPS);
         if (roll.f &gt; STEPS * 2 + 2 || now - roll.t0 &gt; 9000) endRoll();
@@ -5776,7 +5777,7 @@ function WarmUp() {
           if (batch.length) warm(batch);
           window.__wbWarmP = 1 - queue.length / Math.max(1, scene.children.length);
           if (!queue.length) { while (forceUpload(12)) { /* hasta subir todo */ }
-            if (IS_TOUCH_DEVICE) fin(); else roll = { f: 0, t0: now }; }
+            if (IS_TOUCH_DEVICE || window.__ldrSale || !document.querySelector(".ldr")) fin(); else roll = { f: 0, t0: now }; }
         }
       } else if (now - lastScan &gt; 400) {
         /* objetos que se armaron después (SVG lentos de bajar o de armar): se calientan apenas aparecen */
@@ -7598,7 +7599,7 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
       const built = simulate || (el &gt; 15000 &amp;&amp; stalled) || el &gt; 60000 || (((window.__wbStarted || 0) &gt; 0 || (el &gt; 6000 &amp;&amp; (!expectSvg || el &gt; 25000))) &amp;&amp; (window.__wbPend || 0) === 0);
       if (loaded &amp;&amp; built &amp;&amp; fontsOk &amp;&amp; target &gt;= 99.9) { if (!okSince) okSince = now; } else okSince = 0;
       if (!finishAt &amp;&amp; ((okSince &amp;&amp; now - okSince &gt; (simulate ? 0 : 200)) || (el &gt; 14000 &amp;&amp; stalled) || el &gt; 60000)) finishAt = now;
-      if (finishAt) target = 100;
+      if (finishAt) { target = 100; if (!simulate) window.__ldrSale = true; }
       shown += (target - shown) * (1 - Math.exp(-dt * (finishAt ? 14 : 5)));
       const disp = finishAt ? Math.round(shown) : Math.min(99, Math.floor(shown));
       if (numRef.current) numRef.current.textContent = String(disp).padStart(3, "0");
@@ -10320,7 +10321,7 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
       const built = simulate || (el > 15000 && stalled) || el > 60000 || (((window.__wbStarted || 0) > 0 || (el > 6000 && (!expectSvg || el > 25000))) && (window.__wbPend || 0) === 0);
       if (loaded && built && fontsOk && target >= 99.9) { if (!okSince) okSince = now; } else okSince = 0;
       if (!finishAt && ((okSince && now - okSince > (simulate ? 0 : 200)) || (el > 14000 && stalled) || el > 60000)) finishAt = now;
-      if (finishAt) target = 100;
+      if (finishAt) { target = 100; if (!simulate) window.__ldrSale = true; }
       shown += (target - shown) * (1 - Math.exp(-dt * (finishAt ? 14 : 5)));
       const disp = finishAt ? Math.round(shown) : Math.min(99, Math.floor(shown));
       if (numRef.current) numRef.current.textContent = String(disp).padStart(3, "0");
