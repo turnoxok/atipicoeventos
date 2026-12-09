@@ -69,6 +69,11 @@ jobs:
             if [ "${n:-0}" -le 0 ]; then echo "::error::$q salió con 0 formas: no subo nada"; exit 1; fi
           done
 
+      - name: Comprimir el 3D (16 bits, como las webs 3D grandes)
+        if: steps.ver.outputs.armar == 'si'
+        run: |
+          node web/herramientas/comprimir-bk.mjs /tmp/atpk || echo "::warning::No se pudo comprimir: se sube sin comprimir"
+
       - name: Subir la web armada
         if: steps.ver.outputs.armar == 'si'
         run: |
