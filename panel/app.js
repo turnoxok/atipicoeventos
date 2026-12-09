@@ -47,7 +47,38 @@ async function llamar(action, data, publico) {
   if (!j.ok) { if (j.error === 'NO_AUTORIZADO' && S.token) { salir(true); } const e = new Error(j.mensaje || j.error); e.codigo = j.error; throw e; }
   return j.data;
 }
-const api = (a, d) => llamar(a, d);
+/* ───── Panel rápido: lo que ya se vio se muestra al instante y se actualiza solo por atrás ─────
+   Las lecturas (listas, planes, ajustes…) se guardan en este dispositivo. Al abrir una sección se muestra lo guardado enseguida
+   y en paralelo se pide al servidor; si cambió algo, la pantalla se actualiza sola. Lo que se guarda o borra va siempre al servidor. */
+const LEE = /^admin\.(salones|turnos|bloqueos|planes|config|contenido|reservas|movimientos|servicio|usuarios|web|presupuesto)$/;
+const PC = { m: null, t: 0 };
+const pcKey = () => 'pc:' + ((S.cfg && S.cfg.cliente) || '') + ':' + ((S.user && S.user.email) || localStorage.getItem('weeb_email') || '');
+function pcMapa() { if (PC.m && PC.k === pcKey()) return PC.m; PC.k = pcKey(); try { PC.m = JSON.parse(localStorage.getItem(PC.k) || '{}') || {}; } catch (e) { PC.m = {}; } return PC.m; }
+function pcGuardar() { clearTimeout(PC.t); PC.t = setTimeout(() => { try { localStorage.setItem(PC.k, JSON.stringify(PC.m)); } catch (e) { try { localStorage.removeItem(PC.k); } catch (x) {} } }, 300); }
+function pcBorrarTodo() { try { Object.keys(localStorage).filter(k => k.indexOf('pc:') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} PC.m = null; }
+let pcRefrescoT = 0;
+function pcPedirRefresco() { clearTimeout(pcRefrescoT); pcRefrescoT = setTimeout(() => { if (!sheetEl && S.user && document.visibilityState === 'visible') refrescar(); }, 250); }
+function pcFresco(k, a, d) {
+  const m = pcMapa(), e = m[k];
+  if (e && e.cargando) return;
+  if (e) e.cargando = true;
+  return llamar(a, d).then(v => { const viejo = e ? JSON.stringify(e.v) : null, nuevo = JSON.stringify(v); m[k] = { v, t: Date.now() }; pcGuardar(); if (viejo !== null && viejo !== nuevo) pcPedirRefresco(); return v; }, er => { if (e) e.cargando = false; throw er; });
+}
+/* después de guardar o borrar: todo lo guardado se marca "a revisar" (se sigue mostrando, pero se vuelve a pedir) */
+function pcViejo() { const m = pcMapa(); Object.values(m).forEach(e => { e.t = 0; e.cargando = false; }); }
+async function api(a, d) {
+  if (!LEE.test(a)) {
+    const r = await llamar(a, d);
+    const m = pcMapa(), kc = 'admin.contenido|{}';
+    if (a === 'admin.borrarContenido' && m[kc]) m[kc].v = m[kc].v.filter(x => x.id !== (d && d.id));   // se ve borrado al instante
+    if (a === 'admin.guardarContenido' && m[kc] && r && r.id) { const i = m[kc].v.findIndex(x => x.id === r.id); if (i >= 0) m[kc].v[i] = r; else m[kc].v.push(r); }
+    if (a !== 'admin.ping') { pcViejo(); pcGuardar(); }
+    return r;
+  }
+  const k = a + '|' + JSON.stringify(d || {}), e = pcMapa()[k];
+  if (e && e.v !== undefined) { if (Date.now() - e.t > 4000) pcFresco(k, a, d).catch(() => {}); return JSON.parse(JSON.stringify(e.v)); }
+  return pcFresco(k, a, d);
+}
 
 function toast(msg, tipo) { const t = h('div', { class: 'toast ' + (tipo || '') }, msg); document.body.append(t); setTimeout(() => t.remove(), 3200); }
 async function accion(btn, fn) {
@@ -78,10 +109,18 @@ const datos = form => { const o = {}; new FormData(form).forEach((v, k) => { o[k
 /* ───── arranque ───── */
 async function iniciar() {
   S.cfg = await (await fetch('config.json', { cache: 'no-store' })).json();
-  try { S.pub = await llamar('config', {}, 'get'); if (window.TEMA && TEMA.nombre) S.pub.nombre = TEMA.nombre; } catch (e) { S.pub = { nombre: 'Panel', colorPrincipal: '#8149bd', salones: [] }; }
+  const pubFresca = llamar('config', {}, 'get').then(p => { if (window.TEMA && TEMA.nombre) p.nombre = TEMA.nombre; try { localStorage.setItem('pc-pub:' + (S.cfg.cliente || ''), JSON.stringify(p)); } catch (e) {} return p; });
+  let pubG = null; try { pubG = JSON.parse(localStorage.getItem('pc-pub:' + (S.cfg.cliente || '')) || 'null'); } catch (e) {}
+  if (pubG) { S.pub = pubG; pubFresca.then(p => { S.pub = p; marca(); }).catch(() => {}); }   /* se abre con lo guardado y se actualiza por atrás */
+  else { try { S.pub = await pubFresca; } catch (e) { S.pub = { nombre: 'Panel', colorPrincipal: '#8149bd', salones: [] }; } }
   marca();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (S.token) { try { S.user = await api('admin.ping'); } catch (e) { S.token = ''; } }
+  if (S.token) {
+    let ug = null; try { ug = JSON.parse(localStorage.getItem('pc-user') || 'null'); } catch (e) {}
+    const ping = api('admin.ping').then(u => { S.user = u; try { localStorage.setItem('pc-user', JSON.stringify(u)); } catch (e) {} return u; });
+    if (ug && ug.email) { S.user = ug; ping.catch(() => {}); }   /* entra al instante; si la sesión venció, el servidor lo avisa y vuelve al ingreso */
+    else { try { await ping; } catch (e) { S.token = ''; } }
+  }
   /* En una demo no se pide mail ni clave: se entra directo (si la clave inicial fue cambiada, o se tocó Salir, aparece la pantalla de ingreso). */
   if (!S.user && window.TEMA && TEMA.demoId && !TEMA.cliente && !sessionStorage.getItem('weeb_salio')) {
     try {
@@ -99,7 +138,7 @@ function firma() { return h('div', { class: 'firma' }, 'Hecho con ', h('a', { hr
 function logo(alto) { return h('img', { src: (window.TEMA && TEMA.logo) || S.pub.logoUrl || 'weeb-logo.svg', alt: S.pub.nombre || 'tuweeb', style: 'max-height:' + alto + 'px', onerror: ev => { if (!ev.target.dataset.f) { ev.target.dataset.f = 1; ev.target.src = 'weeb-logo.svg'; } } }); }
 
 const volverBtn = () => h('button', { class: 'weeb-back', onclick: () => { if (window.parent !== window) parent.postMessage('weeb-cerrar', location.origin); else location.href = '../'; } }, '← Volver al sitio');
-async function iniciarSesion(r, email) { S.token = r.token; S.user = r; localStorage.setItem('weeb_token', r.token); localStorage.setItem('weeb_email', email); try { localStorage.setItem('weeb_email_' + ((window.TEMA && TEMA.demoId) || ''), email); } catch (e) {} await entrar(); }
+async function iniciarSesion(r, email) { S.token = r.token; S.user = r; try { localStorage.setItem('pc-user', JSON.stringify(r)); } catch (e) {} localStorage.setItem('weeb_token', r.token); localStorage.setItem('weeb_email', email); try { localStorage.setItem('weeb_email_' + ((window.TEMA && TEMA.demoId) || ''), email); } catch (e) {} await entrar(); }
 /** Usuario creado sin clave: la elige él mismo la primera vez (solo funciona mientras no tenga una). */
 function pantallaPrimeraClave(email) {
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); const d = datos(f); if (d.clave.length < 8) return toast('La clave tiene que tener al menos 8 caracteres', 'err'); if (d.clave !== d.repetir) return toast('Las dos claves no coinciden', 'err'); accion($('button', f), async () => { const r = await llamar('primeraClave', { email, clave: d.clave }, true); toast('Clave guardada', 'ok'); await iniciarSesion(r, email); }); } },
@@ -138,11 +177,14 @@ function pintarInstalar() {
   const ayuda = h('p', { class: 'muted small', style: 'margin-top:.6rem', hidden: true }, ios ? 'En iPhone: tocá el botón Compartir de Safari (el cuadrado con la flecha) y elegí «Agregar a inicio».' : 'Tocá el menú del navegador (los 3 puntitos) y elegí «Instalar app» o «Agregar a la pantalla de inicio».');
   b.replaceChildren(h('button', { type: 'button', class: 'btn block', style: 'margin-bottom:.2rem', onclick: async () => { if (S.instalar) { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; pintarInstalar(); } else ayuda.hidden = false; } }, '📲 Descargar la app'), ayuda);
 }
-function salir(vencida) { if (!vencida && window.TEMA && TEMA.demoId) { try { sessionStorage.setItem('weeb_salio', '1'); } catch (e) {} } S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
+function salir(vencida) { pcBorrarTodo(); try { localStorage.removeItem('pc-user'); } catch (e) {} if (!vencida && window.TEMA && TEMA.demoId) { try { sessionStorage.setItem('weeb_salio', '1'); } catch (e) {} } S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
 
 async function entrar() {
   if (S.user && S.user.rol === 'encargada') { renderEncargada(); return; }   // la encargada no usa el resto del panel
-  await cargarBase(); render();
+  const base = cargarBase();
+  S.baseP = base.catch(() => {});
+  if (S.view === 'inicio') { render(); return; }   /* el inicio no necesita datos: se ve al toque */
+  await base; render();
 }
 /** Lo que vale un plan en un horario: el precio puntual si está cargado, si no el precio base. */
 const precioEn = (pl, turnoId) => (pl.precios && pl.precios[turnoId] != null && pl.precios[turnoId] !== '' ? Number(pl.precios[turnoId]) : pl.precio);
@@ -218,7 +260,7 @@ function leerArchivo(f) {
     const fin = (blob, tipo) => { const fr = new FileReader(); fr.onload = () => ok({ nombre: f.name, tipo, datos: String(fr.result).split(',')[1] || '' }); fr.onerror = () => mal(new Error('No pudimos leer el archivo')); fr.readAsDataURL(blob); };
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { if (f.size > 4.5 * 1048576) return mal(new Error('El archivo pesa demasiado (máximo 4 MB)')); return fin(f, f.type); }
     const img = new Image(), url = URL.createObjectURL(f);
-    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? fin(b, 'image/jpeg') : mal(new Error('No pudimos preparar la foto')), 'image/jpeg', 0.82); };
+    img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? fin(b, 'image/jpeg') : mal(new Error('No pudimos preparar la foto')), 'image/jpeg', 0.8); };
     img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No pudimos abrir esa imagen. Probá con otra foto o un PDF.')); };
     img.src = url;
   });
@@ -734,7 +776,7 @@ function vInicio(main) {
   const tile = ([k, t, s, href]) => {
     const kids = [h('span', { class: 'tile-ic' }, svg(IC[k])), h('b', null, t), h('small', null, s)];
     return href ? h('a', { class: 'tile', href, target: '_blank', rel: 'noopener' }, kids)
-      : h('button', { class: 'tile' + (k === 'cumples' ? ' tile-nuevo' : ''), type: 'button', onclick: () => { S.view = k; render(); window.scrollTo(0, 0); } }, kids);
+      : h('button', { class: 'tile' + (k === 'cumples' ? ' tile-nuevo' : ''), type: 'button', onclick: async () => { await (S.baseP || 0); S.view = k; render(); window.scrollTo(0, 0); } }, kids);
   };
   main.replaceChildren(h('div', { class: 'hola' }, h('h2', null, saludo), h('p', { class: 'muted' }, fecha.charAt(0).toUpperCase() + fecha.slice(1))),
     h('div', { class: 'tiles' }, T.map(tile)));
