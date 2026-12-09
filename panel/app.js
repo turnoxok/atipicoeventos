@@ -33,7 +33,7 @@ const svg = d => { const w = document.createElement('span'); w.innerHTML = `<svg
 const IC = { agenda: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>', reservas: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', caja: '<rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="3"/>', turnos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', ajustes: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' };
 
 /* ───── estado y API ───── */
-const S = { cfg: null, pub: null, token: localStorage.getItem('weeb_token') || '', user: null, view: 'agenda', mes: mesDe(hoy()), reFiltro: 'prox', reQ: '', cajaMes: mesDe(hoy()), salones: [], turnos: [], instalar: null };
+const S = { cfg: null, pub: null, token: localStorage.getItem('weeb_token') || '', user: null, view: 'inicio', mes: mesDe(hoy()), reFiltro: 'prox', reQ: '', cajaMes: mesDe(hoy()), salones: [], turnos: [], instalar: null };
 const $app = () => $('#app');
 
 async function fetchSeguro(url, opts) { if (window.TEMA && TEMA.demoId && !TEMA.cliente) { if (!window.DEMO_BACKEND) throw new Error('No se pudo iniciar la web. Recargá la página.'); return DEMO_BACKEND.fetch(url, opts); } const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000); try { return await fetch(url, { ...(opts || {}), signal: ctl.signal }); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Está tardando demasiado. Probá de nuevo en un momento.' : 'No hay conexión. Revisá tu internet y probá de nuevo.'); } finally { clearTimeout(tm); } }
@@ -143,7 +143,7 @@ const barraSalon = id => salonColor(id) ? 'border-left:5px solid ' + salonColor(
 const salonDe = id => (S.salones.find(s => s.id === id) || {}).nombre || '';
 
 const ACTIVAR = /[?&]activar=1/.test(location.search); if (ACTIVAR) S.view = 'web';
-const VISTAS = { agenda: ['Agenda', vAgenda], reservas: ['Reservas', vReservas], caja: ['Caja', vCaja], turnos: ['Planes', vTurnos], web: ['Mi web', vWeb], ajustes: ['Ajustes', vAjustes] };
+const VISTAS = { inicio: ['Inicio', vInicio], agenda: ['Agenda', vAgenda], reservas: ['Reservas', vReservas], caja: ['Caja', vCaja], turnos: ['Planes', vTurnos], cumples: ['Cumples', vCumples], web: ['Mi web', vWeb], ajustes: ['Ajustes', vAjustes] };
 function render() {
   if (S.user && S.user.rol === 'encargada') return renderEncargada();
   const main = h('main', { class: 'wrap', id: 'vista' });
@@ -152,7 +152,7 @@ function render() {
   $app().replaceChildren(
     volverBtn(),
     h('header', { class: 'top' }, h('span', { class: 'back-sp' }), h('div', { class: 'name' }, S.pub.nombre), h('button', { class: 'icon', title: 'Salir', 'aria-label': 'Salir', onclick: () => salir() }, '⎋')),
-    main, firma(), tabs);
+    ...[main, firma(), tabs, S.view !== 'inicio' ? h('button', { class: 'menu-pill', type: 'button', onclick: () => { S.view = 'inicio'; render(); window.scrollTo(0, 0); } }, svg(IC.inicio), 'Inicio') : null].filter(Boolean));
   VISTAS[S.view][1](main);
 }
 const cargando = el => { if (cargandoSilencioso) { cargandoSilencioso = false; return; } el.replaceChildren(h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' }))); };
@@ -703,6 +703,106 @@ async function vAjustes(main) {
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
   const app = S.instalar ? h('button', { class: 'btn soft', onclick: async () => { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; render(); } }, '📲 Instalar como app') : ios ? h('p', { class: 'muted small' }, '📲 Para instalar en iPhone: tocá el botón Compartir de Safari y elegí "Agregar a inicio".') : h('p', { class: 'muted small' }, 'Si tu navegador lo permite, vas a ver acá el botón para instalar el panel como app.');
   main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Ajustes')), h('div', { class: 'card' }, app), f, h('h3', { class: 'sec' }, 'Encargada'), bloqueEncargada(), h('h3', { class: 'sec' }, 'Seguridad'), h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Tu usuario es tu mail: ' + S.user.email + '. Para cambiarlo alcanza con tu clave actual.'), ce, h('h4', { style: 'margin:1.2rem 0 .4rem' }, 'Cambiar clave'), cf));
+}
+
+/* ───── INICIO: botonera de 3 columnas (reemplaza la barra de abajo en el celular) ───── */
+const ICX = {
+  cumples: '<path d="M4 21h16M5 21v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 17c1.6 1.2 3.2 1.2 4.7 0s3.1-1.2 4.6 0 3.1 1.2 4.7 0"/><path d="M12 13V9M12 6.5c-.9-.9-.9-2 0-3.5.9 1.5.9 2.6 0 3.5z"/>',
+  inicio: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  verweb: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  invitacion: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/>'
+};
+Object.assign(IC, ICX);
+function vInicio(main) {
+  const hora = new Date().getHours(), saludo = hora < 12 ? '¡Buen día!' : hora < 20 ? '¡Buenas tardes!' : '¡Buenas noches!';
+  const fecha = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const T = [
+    ['agenda', 'Agenda', 'Tus fechas'], ['reservas', 'Reservas', 'Ver y cargar'], ['caja', 'Caja', 'Ingresos y gastos'],
+    ['turnos', 'Planes', 'Combos y horarios'], ['cumples', 'Cumples que vuelven', 'Avisos para volver'], ['web', 'Mi web', 'Tu plan'],
+    ['ajustes', 'Ajustes', 'Datos y clave'], ['verweb', 'Ver mi web', 'Se abre aparte', '../'], ['invitacion', 'Invitaciones', 'Para compartir', '../invitacion.html']
+  ];
+  const tile = ([k, t, s, href]) => {
+    const kids = [h('span', { class: 'tile-ic' }, svg(IC[k])), h('b', null, t), h('small', null, s)];
+    return href ? h('a', { class: 'tile', href, target: '_blank', rel: 'noopener' }, kids)
+      : h('button', { class: 'tile' + (k === 'cumples' ? ' tile-nuevo' : ''), type: 'button', onclick: () => { S.view = k; render(); window.scrollTo(0, 0); } }, kids);
+  };
+  main.replaceChildren(h('div', { class: 'hola' }, h('h2', null, saludo), h('p', { class: 'muted' }, fecha.charAt(0).toUpperCase() + fecha.slice(1))),
+    h('div', { class: 'tiles' }, T.map(tile)));
+}
+
+/* ───── CUMPLES QUE VUELVEN: los chicos cumplen el mismo día todos los años; 3 avisos (3, 2 y 1 mes antes) para que vuelvan a festejar ───── */
+const CUMPLE_DEF = [
+  { dias: 90, nombre: 'Aviso 1 · 3 meses antes', asunto: '🎉 Se viene el cumple de {nino}',
+    texto: '¡Hola {papa}! 🎉 ¿Te acordás del cumple de {nino} en {salon}? El {fecha} se viene otra vez su cumple. {edad}Nos encantaría festejarlo de nuevo con ustedes 🥳\n\nSi reservás con tiempo, te guardamos el día y el horario que más te guste. ¿Querés que te pase los combos de este año?' },
+  { dias: 60, nombre: 'Aviso 2 · 2 meses antes', asunto: '📅 Faltan 2 meses para el cumple de {nino}',
+    texto: '¡Hola {papa}! 👋 Faltan 2 meses para el cumple de {nino} ({fecha}). {edad}Las fechas de fin de semana se van llenando 📅\n\nSi querés festejar otra vez en {salon}, todavía estás a tiempo de elegir el día. Mirá los combos y reservá en un minuto 👇' },
+  { dias: 30, nombre: 'Aviso 3 · 1 mes antes', asunto: '⏰ Falta 1 mes para el cumple de {nino}',
+    texto: '¡Hola {papa}! ⏰ Falta 1 mes para el cumple de {nino} ({fecha}). {edad}Todavía quedan fechas libres 🎈\n\nEscribinos y te ayudamos a armar la fiesta: vos elegís la hora y el combo, nosotros nos ocupamos del resto 💛' }
+];
+const ckey = k => 'cumples-' + ((S.cfg && S.cfg.cliente) || 'panel') + '-' + k;
+function cumpleTextos() { let x = null; try { x = JSON.parse(localStorage.getItem(ckey('textos')) || 'null'); } catch (e) {} return CUMPLE_DEF.map((d, i) => ({ ...d, ...((x && x[i]) || {}) })); }
+function cumpleEnviados() { try { return JSON.parse(localStorage.getItem(ckey('env')) || '{}') || {}; } catch (e) { return {}; } }
+function cumpleMarcar(k, como) { const e = cumpleEnviados(); e[k] = { como, fecha: hoy() }; try { localStorage.setItem(ckey('env'), JSON.stringify(e)); } catch (x) {} }
+const fechaLarga = d => d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
+function cumpleLlenar(t, c) {
+  const nom = (S.pub && S.pub.nombre) || 'el salón';
+  return String(t || '').replace(/\{papa\}/g, c.papa).replace(/\{nino\}/g, c.nino).replace(/\{edad\}/g, c.edad ? '¡Cumple ' + c.edad + '! ' : '').replace(/\{fecha\}/g, fechaLarga(c.prox)).replace(/\{salon\}/g, nom).replace(/Hola !/g, 'Hola!').replace(/ {2,}/g, ' ');
+}
+async function vCumples(main) {
+  cargando(main);
+  let rs; try { rs = await api('admin.reservas', {}); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
+  const H = new Date(hoy() + 'T12:00:00'), DIA = 86400000, vale = r => r.estado !== 'cancelada' && r.estado !== 'vencida';
+  const tel = r => String(r.telefono || '').replace(/\D/g, '');
+  const porChico = {};
+  rs.filter(r => vale(r) && r.fecha && r.fecha < hoy()).forEach(r => {
+    const nino = String(r.ninoNombre || '').trim(), k = tel(r) + '|' + (nino || r.nombre || '').toLowerCase();
+    if (!porChico[k] || porChico[k].fecha < r.fecha) porChico[k] = r;
+  });
+  const lista = Object.values(porChico).map(r => {
+    const f = new Date(r.fecha + 'T12:00:00'); let prox = new Date(H.getFullYear(), f.getMonth(), f.getDate(), 12);
+    if (prox < H) prox = new Date(H.getFullYear() + 1, f.getMonth(), f.getDate(), 12);
+    const dias = Math.round((prox - H) / DIA), anios = prox.getFullYear() - f.getFullYear(), e0 = parseInt(r.ninoEdad, 10);
+    const ya = rs.some(x => x !== r && vale(x) && tel(x) && tel(x) === tel(r) && Math.abs(new Date(x.fecha + 'T12:00:00') - prox) < 50 * DIA);
+    const etapa = dias <= 30 ? 2 : dias <= 60 ? 1 : dias <= 90 ? 0 : -1;
+    return { r, prox, dias, ya, etapa, nino: String(r.ninoNombre || '').trim() || 'el cumpleañero', edad: e0 > 0 ? e0 + anios : '', papa: String(r.nombre || '').trim().split(' ')[0] || '', tel: tel(r), email: String(r.email || '').trim() };
+  }).filter(c => c.dias <= 100).sort((a, b) => a.dias - b.dias);
+  const textos = cumpleTextos(), env = cumpleEnviados();
+  const base = new URL('../', location.href).href;
+  const fila = c => {
+    const t = c.etapa >= 0 ? textos[c.etapa] : null, k = c.r.id + '|' + c.prox.getFullYear() + '|' + c.etapa, hecho = env[k];
+    const msg = t ? cumpleLlenar(t.texto, c) : '';
+    const cel = /Android|iPhone|iPad/i.test(navigator.userAgent), num = c.tel.length <= 10 ? '549' + c.tel : c.tel;
+    const waTxt = msg + '\n\n👉 Combos: ' + base + 'planes.html\n👉 Reservar: ' + base + 'reservar/';
+    const wa = c.tel ? (cel ? 'whatsapp://send?phone=' + num + '&text=' : 'https://wa.me/' + num + '?text=') + encodeURIComponent(waTxt) : '';
+    const mailCuerpo = msg + '\n\n────────────\n🎈 Mirá los combos: ' + base + 'planes.html\n📅 Elegí tu fecha y reservá: ' + base + 'reservar/\n' + ((S.pub && S.pub.whatsapp) ? '💬 WhatsApp: https://wa.me/' + String(S.pub.whatsapp).replace(/\D/g, '') + '\n' : '') + '\n¡Te esperamos!\n' + ((S.pub && S.pub.nombre) || '');
+    const mail = c.email ? 'mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(cumpleLlenar(t ? t.asunto : '', c)) + '&body=' + encodeURIComponent(mailCuerpo) : '';
+    const marcar = como => () => { cumpleMarcar(k, como); api('admin.notaGuardar', { reservaId: c.r.id, texto: '🎂 Cumples que vuelven: ' + t.nombre.toLowerCase() + ' enviado por ' + como }).catch(() => {}); setTimeout(() => vCumples(main), 400); };
+    const estado = c.ya ? h('span', { class: 'chip ok' }, '🎉 Ya reservó') : hecho ? h('span', { class: 'chip ok' }, '✓ ' + t.nombre.split(' · ')[0] + ' enviado') : t ? h('span', { class: 'chip warn' }, t.nombre.split(' · ')[0] + ' de 3') : h('span', { class: 'chip' }, 'Pronto');
+    const botones = (!c.ya && t && !hecho) ? h('div', { class: 'row', style: 'margin-top:.7rem;gap:.5rem;flex-wrap:wrap' },
+      wa ? h('a', { class: 'btn sm', href: wa, target: '_blank', rel: 'noopener', onclick: marcar('WhatsApp') }, 'Enviar por WhatsApp') : '',
+      mail ? h('a', { class: 'btn sm soft', href: mail, onclick: marcar('mail') }, 'Enviar por mail') : '',
+      (!wa && !mail) ? h('span', { class: 'muted small' }, 'No dejó WhatsApp ni mail') : '') : '';
+    return h('div', { class: 'card cumple' }, h('div', { class: 'cumple-h' }, h('div', null, h('b', null, c.nino + (c.edad ? ' · cumple ' + c.edad : '')), h('div', { class: 'muted small' }, fechaLarga(c.prox) + ' · ' + (c.dias === 0 ? 'hoy' : 'en ' + c.dias + ' días') + (c.papa ? ' · ' + c.papa : ''))), estado), botones);
+  };
+  const ahora = lista.filter(c => c.etapa >= 0 && !c.ya && !env[c.r.id + '|' + c.prox.getFullYear() + '|' + c.etapa]);
+  const resto = lista.filter(c => ahora.indexOf(c) < 0);
+  /* textos editables: si no se cambian, van los de fábrica */
+  const editor = h('details', { class: 'card', style: 'margin-top:1rem' }, h('summary', { style: 'cursor:pointer;font-weight:700' }, '✏️ Editar los mensajes'),
+    h('p', { class: 'muted small', style: 'margin:.6rem 0' }, 'Podés usar: {papa} nombre de la mamá o el papá · {nino} nombre del chico · {edad} pone «¡Cumple 8!» · {fecha} el día del cumple · {salon} tu salón. Si no cambiás nada, se mandan estos textos.'),
+    textos.map((t, i) => h('div', { style: 'margin-bottom:1rem' }, h('label', { class: 'small', style: 'font-weight:700;display:block;margin-bottom:.3rem' }, t.nombre),
+      h('input', { 'data-i': i, 'data-c': 'asunto', value: t.asunto, placeholder: 'Asunto del mail', style: 'width:100%;margin-bottom:.4rem' }),
+      h('textarea', { 'data-i': i, 'data-c': 'texto', rows: '5', style: 'width:100%' }, t.texto))),
+    h('div', { class: 'row', style: 'gap:.5rem;flex-wrap:wrap' },
+      h('button', { class: 'btn sm', type: 'button', onclick: e => { const x = CUMPLE_DEF.map(() => ({})); e.target.closest('details').querySelectorAll('[data-i]').forEach(el => { x[el.dataset.i][el.dataset.c] = el.value; }); try { localStorage.setItem(ckey('textos'), JSON.stringify(x)); } catch (er) {} toast('Mensajes guardados', 'ok'); vCumples(main); } }, 'Guardar mensajes'),
+      h('button', { class: 'btn sm line', type: 'button', onclick: () => { try { localStorage.removeItem(ckey('textos')); } catch (er) {} toast('Volvieron los textos originales', 'ok'); vCumples(main); } }, 'Volver a los originales')));
+  main.replaceChildren(...[h('div', { class: 'bar' }, h('h2', null, 'Cumples que vuelven')),
+    h('p', { class: 'muted small', style: 'margin:-.2rem 0 1rem' }, 'Los chicos cumplen el mismo día todos los años. Acá ves quién festejó con vos y cuándo se acerca su próximo cumple, para invitarlo a volver: 3 meses, 2 meses y 1 mes antes.'),
+    lista.length ? [
+      h('h3', { class: 'sec' }, ahora.length ? 'Para avisar ahora (' + ahora.length + ')' : 'Para avisar ahora'),
+      ahora.length ? ahora.map(fila) : h('p', { class: 'muted small' }, 'No hay avisos pendientes. ¡Todo al día! 🙌'),
+      resto.length ? [h('h3', { class: 'sec' }, 'Próximos y ya avisados'), resto.map(fila)] : ''
+    ] : h('div', { class: 'card' }, h('p', null, '🎂 Todavía no hay cumples para avisar.'), h('p', { class: 'muted small' }, 'A medida que se hagan festejos reservados desde tu web, acá vas a ver cuándo se acerca el próximo cumple de cada chico y lo vas a poder invitar con un toque.')),
+    editor].flat(Infinity).filter(Boolean));
 }
 
 iniciar().catch(e => { $app().replaceChildren(h('p', { class: 'empty' }, 'No se pudo cargar el panel: ' + e.message)); });
